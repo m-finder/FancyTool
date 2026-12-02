@@ -56,10 +56,10 @@ final class Rounder {
     })
   }
 
-  private func rebuildWindows() {
+  private func rebuildWindows(forceRecreate: Bool = false) {
     let screens = NSScreen.screens
     let layout = layout(for: screens)
-    guard layout != screenLayout || windows.count != screens.count * 4 else {
+    guard forceRecreate || layout != screenLayout || windows.count != screens.count * 4 else {
       for corner in windows {
         if corner.window.frame != corner.targetFrame {
           corner.window.setFrame(corner.targetFrame, display: true)
@@ -140,12 +140,12 @@ final class Rounder {
     }
     let delays = retryAfterWake ? [delay, 0.7, 1.0, 2.0] : [delay]
     remountTask = Task { [weak self] in
-      for delay in delays {
+      for (index, delay) in delays.enumerated() {
         do {
           try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
         } catch { return }
         guard !Task.isCancelled, let self, self.isMounted else { return }
-        self.rebuildWindows()
+        self.rebuildWindows(forceRecreate: retryAfterWake && index == delays.count - 1)
       }
       self?.remountTask = nil
     }
