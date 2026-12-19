@@ -15,8 +15,8 @@ final class Texter {
     guard item == nil else { return }
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     self.item = item
-    item.button?.target = AppMenuActions.shared
-    item.button?.action = #selector(AppMenuActions.textPopover(_:))
+    item.button?.target = AppMenu.shared
+    item.button?.action = #selector(AppMenu.texterPopover(_:))
     statusView = TexterStatusView(item: item)
   }
 
@@ -32,19 +32,19 @@ final class Texter {
   func togglePanel(_ sender: NSStatusBarButton) {
     if panel == nil {
       panel = StatusItemPanel(
-        size: TexterPopoverView.panelSize,
-        content: TexterPopoverView(
+        size: TexterPopover.panelSize,
+        content: TexterPopover(
           onSubmit: { [weak self] in self?.panel?.close() },
           onHeightChange: { [weak self] height in
             self?.panelContentHeight = height
-            self?.panel?.setContentSize(NSSize(width: TexterPopoverView.panelSize.width, height: height))
+            self?.panel?.setContentSize(NSSize(width: TexterPopover.panelSize.width, height: height))
           }
         ),
-        contentPadding: TexterPopoverView.panelPadding,
+        contentPadding: TexterPopover.panelPadding,
         resizesContent: true
       )
       if let height = panelContentHeight {
-        panel?.setContentSize(NSSize(width: TexterPopoverView.panelSize.width, height: height))
+        panel?.setContentSize(NSSize(width: TexterPopover.panelSize.width, height: height))
       }
       panel?.onShow = { [weak self] window in
         self?.textWhenOpened = AppState.shared.text

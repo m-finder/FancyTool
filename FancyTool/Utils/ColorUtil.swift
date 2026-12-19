@@ -1,6 +1,6 @@
 //
-//  ColorModel.swift
-//  M-Tools
+//  ColorUtil.swift
+//  FancyTool
 //
 //  Created by 吴雲放 on 2023/9/23.
 //
@@ -10,9 +10,8 @@ import Foundation
 
 @MainActor
 class ColorUtil: ObservableObject{
-  
   static let shared = ColorUtil()
-  
+
   private let colors: [[Color]] = [
     [Color(hex: 0xF5E597), Color(hex: 0x66A09B)],
     [Color(hex: 0xB4A9EA), Color(hex: 0xE9C8F1)],
@@ -65,14 +64,14 @@ class ColorUtil: ObservableObject{
     [Color(hex: 0x418CB7), Color(hex: 0xFF8570)],
     [Color(hex: 0x000000), Color(hex: 0xB9A14C)],
   ]
-  
+
   public func getColor (index: Int) -> [Color] {
     if !colors.indices.contains(index) {
       return [.white]
     }
     return colors[index]
   }
-  
+
   public func getColors () -> [[Color]] {
     return colors
   }

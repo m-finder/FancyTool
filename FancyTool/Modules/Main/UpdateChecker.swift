@@ -53,11 +53,18 @@ final class UpdateChecker {
 
   func start() {
     guard timer == nil else { return }
-    timer = Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { [weak self] _ in
+    scheduleCheck()
+  }
+
+  private func scheduleCheck() {
+    timer?.invalidate()
+    let lastCheck = UserDefaults.standard.object(forKey: lastCheckKey) as? Date
+    let elapsed = lastCheck.map { Date().timeIntervalSince($0) } ?? checkInterval
+    let delay = elapsed >= 0 ? max(0, checkInterval - elapsed) : 0
+    timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
       Task { @MainActor [weak self] in await self?.checkAutomatically() }
     }
-    timer?.tolerance = 5 * 60
-    Task { await checkAutomatically() }
+    timer?.tolerance = min(5 * 60, delay * 0.1)
   }
 
   func checkManually() async {
@@ -76,7 +83,10 @@ final class UpdateChecker {
   private func checkAutomatically() async {
     if let lastCheck = UserDefaults.standard.object(forKey: lastCheckKey) as? Date {
       let elapsed = Date().timeIntervalSince(lastCheck)
-      if elapsed >= 0 && elapsed < checkInterval { return }
+      if elapsed >= 0 && elapsed < checkInterval {
+        scheduleCheck()
+        return
+      }
     }
     guard case let .available(version, url) = await check(),
           UserDefaults.standard.string(forKey: lastPromptedVersionKey) != version else { return }
@@ -89,6 +99,7 @@ final class UpdateChecker {
       active = request
     } else {
       UserDefaults.standard.set(Date(), forKey: lastCheckKey)
+      scheduleCheck()
       active = (UUID(), Task { await fetchRelease() })
       request = active
     }

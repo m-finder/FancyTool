@@ -9,8 +9,6 @@ import SwiftUI
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
-  
-  
   // 启动完成
   func applicationDidFinishLaunching(_ notification: Notification) {
     // Prevent two copies of the same bundle from concurrently mutating the
@@ -29,7 +27,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // 初始化图标和菜单
     Runner.shared.mount()
-    
+
     // Hidder：macOS 27 及以上不提供该功能。
     if Hidder.isSupported {
       if AppState.shared.showHidder {
@@ -38,25 +36,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     } else {
       AppState.shared.showHidder = false
     }
-    
+
     // Texter
     if AppState.shared.showTexter {
       Texter.shared.mount()
     }
-    
-    
+
     // Paster
     if AppState.shared.showPaster {
       Paster.shared.mount()
     }
-    
-    
+
     // Rounder
     if AppState.shared.showRounder {
       Rounder.shared.mount()
     }
-    
-    
+
     // Monitor
     if AppState.shared.showMonitor {
       Monitor.shared.mount()
@@ -71,22 +66,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     if AppState.shared.showShotter {
       Shotter.shared.mount()
     }
-    
+
     // 开始监控
-    SystemMetrics.shared.start()
+    MonitorMetrics.shared.start()
     UpdateChecker.shared.start()
   }
-  
+
   // 失去焦点
   func applicationDidResignActive(_ notification: Notification) {
-    
     // 关闭 Paster 的 window
-    Paster.shared.hide()
-
+    if AppState.shared.showPaster { Paster.shared.hide() }
   }
 
   func applicationWillTerminate(_ notification: Notification) {
+    DuoMetrics.shared.setCompanionWiFiFeedback(false)
+    DuoMetrics.shared.setCompanionVolumeFeedback(false)
     DuoMetrics.shared.stop()
-    SystemMetrics.shared.stop()
+    MonitorMetrics.shared.stop()
   }
 }

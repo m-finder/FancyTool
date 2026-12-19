@@ -127,7 +127,6 @@ final class TexterStatusView: NSView {
     gradient.isHidden = !next.showShimmer && !next.rainbowShimmer
     shimmer.reset()
     updateBorder()
-    updateVisibility()
     CATransaction.commit()
     button.setAccessibilityLabel(next.text)
     needsDisplay = true

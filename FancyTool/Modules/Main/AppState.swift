@@ -33,12 +33,11 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
 @MainActor
 final class AppState: ObservableObject {
-  
   static let shared: AppState = {
     migrateLegacyTexterSettings()
     return AppState()
   }()
-  
+
   // 主程序配置
   @AppStorage("startUp") var startUp: Bool = false
   @AppStorage("appAppearance") var appAppearance: AppAppearance = .automatic {
@@ -48,16 +47,15 @@ final class AppState: ObservableObject {
   func applyAppearance() {
     NSApp.appearance = appAppearance.nsAppearance
   }
-  
+
   // Runner
-  @AppStorage("runnerId") var runnerId: String = ""
-  @AppStorage("runnerCompanion") var runnerCompanion: Bool = false
-  
+  @AppStorage("runnerId") var runnerID: String = ""
+  @AppStorage("runnerCompanion") var runnerCompanion: Bool = true
+
   // Hidder
   @AppStorage("showHidder") var showHidder: Bool = false
   @AppStorage("hidderSize") var hidderSize = 6
-  
-  
+
   // Texter
   @AppStorage("showTexter") var showTexter: Bool = false
   @AppStorage("showShimmer") var showShimmer: Bool = true
@@ -71,23 +69,22 @@ final class AppState: ObservableObject {
   @AppStorage("gradientBackground") var gradientBackground: Bool = false
   @AppStorage("customColorsData") var customColorsData: Data = Data()
   @AppStorage("borderClockwise") var borderClockwise: Bool = false
-  
-  
+
   // Paster
   @AppStorage("showPaster") var showPaster: Bool = false
   @AppStorage("historyCount") var historyCount: Int = 20
   // 开启后选中历史项会自动模拟 Command+V 粘贴到目标 app，需要辅助功能权限。
   // 关闭时只写入剪贴板并切回目标 app，用户自行按一次 Command+V。
   @AppStorage("autoPaste") var autoPaste: Bool = false
-  
+
   // Rounder
   @AppStorage("showRounder") var showRounder: Bool = false
   @AppStorage("radius") var radius = 10
-  
+
   // Monitor
   @AppStorage("showMonitor") var showMonitor: Bool = false
-  @AppStorage("showCpu") var showCpu: Bool = false
-  @AppStorage("showNetWork") var showNetWork: Bool = false
+  @AppStorage("showCpu") var showCPU: Bool = false
+  @AppStorage("showNetWork") var showNetwork: Bool = false
   @AppStorage("showStorage") var showStorage: Bool = false
   @AppStorage("showMemory") var showMemory: Bool = false
   @AppStorage("showBattery") var showBattery: Bool = false
@@ -95,6 +92,7 @@ final class AppState: ObservableObject {
 
   // Duo
   @AppStorage("showDuo") var showDuo: Bool = false
+  @AppStorage("duoStatusGlyphStyle") var duoStatusGlyphStyle: DuoStatusGlyphStyle = .compact
 
   // Shotter
   @AppStorage("showShotter") var showShotter: Bool = false
@@ -123,5 +121,4 @@ final class AppState: ObservableObject {
       defaults.set(defaults.bool(forKey: "showScreenshot"), forKey: "showShotter")
     }
   }
-  
 }

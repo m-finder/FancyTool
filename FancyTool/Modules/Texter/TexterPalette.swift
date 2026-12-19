@@ -61,17 +61,19 @@ private final class TexterCustomColorWindow: NSObject, NSWindowDelegate {
       return
     }
     let state = AppState.shared
-    let values = TexterPalette.customValues(from: state.customColorsData)
-    let content = TexterCustomColorEditor(values: values, onSave: { [weak self] values in
+    let original = TexterPalette.customValues(from: state.customColorsData)
+    let content = TexterCustomColorEditor(values: original, onSave: { [weak self] values in
       guard let self else { return }
       guard let data = try? JSONEncoder().encode(values) else { return }
+      let changed = state.colorIndex != TexterPalette.customIndex || original.map(\.color) != values.map(\.color)
       state.customColorsData = data
       state.colorIndex = TexterPalette.customIndex
+      if changed { InteractionFeedback.events.send(.signatureChanged) }
       self.window?.close()
     }, onCancel: { [weak self] in self?.window?.close() })
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 420),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
-    window.title = values.isEmpty ? String(localized: "Add Custom Gradient") : String(localized: "Edit Custom Gradient")
+    window.title = original.isEmpty ? String(localized: "Add Custom Gradient") : String(localized: "Edit Custom Gradient")
     window.isReleasedWhenClosed = false
     window.contentView = NSHostingView(rootView: content)
     window.delegate = self
@@ -172,7 +174,12 @@ struct TexterPaletteView: View {
           let custom = index == TexterPalette.customIndex
           let pureWhite = index == TexterPalette.customIndex - 1
           Button {
-            if custom { editCustom() } else { state.colorIndex = index }
+            if custom {
+              editCustom()
+            } else if state.colorIndex != index {
+              state.colorIndex = index
+              InteractionFeedback.events.send(.signatureChanged)
+            }
           } label: {
             Circle()
               .fill(LinearGradient(colors: custom && !hasCustom ? [.secondary.opacity(0.15)] : TexterPalette.colors(index: index, customData: state.customColorsData),

@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import Combine
+import SystemInfoKit
 
 @MainActor
 final class Monitor {
@@ -9,8 +10,8 @@ final class Monitor {
   private var panel: StatusItemPanel?
   private var item: NSStatusItem?
   private var statusSubscriptions = Set<AnyCancellable>()
-  private var statusSelection: MonitorStatusSelection?
-  private var statusReadings: MonitorStatusReadings?
+  private var statusSelection: MonitorSelection?
+  private var statusReadings: MonitorReadings?
   private let statusImage = StatusItemImage()
 
   func mount() {
@@ -18,23 +19,22 @@ final class Monitor {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     item.autosaveName = "FancyTool.Monitor"
     self.item = item
-    item.button?.target = AppMenuActions.shared
-    item.button?.action = #selector(AppMenuActions.monitorPopover(_:))
+    item.button?.target = AppMenu.shared
+    item.button?.action = #selector(AppMenu.monitorPopover(_:))
     item.button?.imagePosition = .imageOnly
     item.button?.setAccessibilityLabel(String(localized: "Monitor"))
     AppState.shared.objectWillChange.receive(on: DispatchQueue.main)
-      .sink { [weak self] in self?.refreshStatus() }
+      .sink { [weak self] in self?.refreshStatus(MonitorMetrics.shared.bundle) }
       .store(in: &statusSubscriptions)
-    SystemMetrics.shared.$bundle.sink { [weak self] bundle in
-      self?.refreshStatus(readings: MonitorStatusSelection().readings(bundle))
+    MonitorMetrics.shared.$bundle.sink { [weak self] bundle in
+      self?.refreshStatus(bundle)
     }.store(in: &statusSubscriptions)
-    refreshStatus()
   }
 
   func unmount() {
     panel?.close()
     panel = nil
-    SystemMetrics.shared.setMonitorPanelVisible(false)
+    MonitorMetrics.shared.setMonitorPanelVisible(false)
     statusSubscriptions.removeAll()
     statusSelection = nil
     statusReadings = nil
@@ -48,29 +48,26 @@ final class Monitor {
       panel?.close()
       return
     }
-    SystemMetrics.shared.setMonitorPanelVisible(true)
-    let panel = StatusItemPanel(size: MonitorPopoverView.panelSize, content: MonitorPopoverView())
-    // Discard the hidden chart tree; history belongs to SystemMetrics and is
-    // ready when the panel is opened again.
-    panel.onClose = { [weak self] in
-      self?.panel = nil
-      SystemMetrics.shared.setMonitorPanelVisible(false)
+    guard sender.window?.screen != nil else { return }
+    if panel == nil {
+      panel = StatusItemPanel(size: MonitorPopover.panelSize)
+      panel?.onClose = { MonitorMetrics.shared.setMonitorPanelVisible(false) }
     }
-    self.panel = panel
-    panel.show(relativeTo: sender)
+    MonitorMetrics.shared.setMonitorPanelVisible(true)
+    panel?.show(relativeTo: sender, size: MonitorPopover.panelSize, content: MonitorPopover())
   }
 
-  private func refreshStatus(readings: MonitorStatusReadings? = nil) {
+  private func refreshStatus(_ bundle: SystemInfoBundle?) {
     guard let item, let button = item.button else { return }
-    let selection = MonitorStatusSelection()
-    let readings = readings ?? selection.readings(SystemMetrics.shared.bundle)
+    let selection = MonitorSelection()
+    let readings = selection.readings(bundle, previous: statusSelection == selection ? statusReadings : nil)
     guard statusSelection != selection || statusReadings != readings else { return }
     if statusSelection != selection
-      || statusReadings?.hasSameDisplay(as: readings, networkOnly: selection.layout.isNetworkOnly) != true {
+      || statusReadings?.hasSameDisplay(as: readings) != true {
       let content = MonitorStatusView(state: selection, readings: readings)
-        .frame(height: MonitorStatusLayout.height)
-        .padding(.horizontal, MonitorStatusLayout.horizontalPadding)
-      guard let image = statusImage.render(content, template: selection.layout.metricCount > 0 || selection.showNetWork) else { return }
+        .frame(height: MonitorLayout.height)
+        .padding(.horizontal, MonitorLayout.horizontalPadding)
+      guard let image = statusImage.render(content, template: selection.layout.hasMetrics) else { return }
       if item.length != selection.layout.size.width { item.length = selection.layout.size.width }
       statusImage.update(image, on: button)
     }
@@ -78,15 +75,15 @@ final class Monitor {
     statusReadings = readings
     var values: [String] = []
     for (enabled, name, value) in [
-      (selection.showCpu, String(localized: "CPU"), readings.cpu),
+      (selection.showCPU, String(localized: "CPU"), readings.cpu),
       (selection.showMemory, String(localized: "Memory"), readings.memory),
       (selection.showStorage, String(localized: "Storage"), readings.storage),
       (selection.showBattery, String(localized: "Battery"), readings.battery)
     ] where enabled {
       values.append(name + ": " + PercentText.oneDecimal(value))
     }
-    if selection.showNetWork {
-      values.append("↑ \(MonitorByteFormatter.string(readings.upload))/s  ↓ \(MonitorByteFormatter.string(readings.download))/s")
+    if selection.showNetwork {
+      values.append(readings.networkDescription)
     }
     let description = values.joined(separator: " · ")
     guard button.toolTip != description else { return }
@@ -96,15 +93,11 @@ final class Monitor {
 }
 
 private struct MonitorStatusView: View {
-  let state: MonitorStatusSelection
-  let readings: MonitorStatusReadings
-
-  private var hasMetrics: Bool {
-    state.showCpu || state.showNetWork || state.showStorage || state.showMemory || state.showBattery
-  }
+  let state: MonitorSelection
+  let readings: MonitorReadings
 
   var body: some View {
-    if hasMetrics {
+    if state.layout.hasMetrics {
       MonitorView(state: state, readings: readings)
     } else {
       Image(RunnerConfig.defaultIconName)
@@ -112,8 +105,8 @@ private struct MonitorStatusView: View {
         .interpolation(.none)
         .scaledToFit()
         .frame(width: 25, height: 25)
-        .frame(width: MonitorStatusLayout.emptyWidth,
-               height: MonitorStatusLayout.height, alignment: .center)
+        .frame(width: MonitorLayout.emptyWidth,
+               height: MonitorLayout.height, alignment: .center)
         .clipped()
     }
   }

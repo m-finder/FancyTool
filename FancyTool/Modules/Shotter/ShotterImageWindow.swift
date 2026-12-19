@@ -23,8 +23,7 @@ private final class ShotterCenteredClipView: NSClipView {
 
 @MainActor
 final class ShotterImageWindow: NSWindow, NSWindowDelegate {
-
-  private static let toolbarClearance = ShotterToolbarView.preferredSize.height + 18
+  private static let toolbarClearance = ShotterToolbar.preferredSize.height + 18
 
   var onClose: (() -> Void)?
   private let editorView: ShotterEditorView
@@ -125,8 +124,6 @@ final class ShotterImageWindow: NSWindow, NSWindowDelegate {
     editorView.hostWindow = self
     toolbarWindow = ShotterToolbarWindow(editor: editorView)
   }
-
-  var isFullScreenCapture: Bool { fullScreenCaptureScreen != nil }
 
   var canStartScrollingCapture: Bool {
     !isDismissing && onStartScrollingCapture != nil && editorView.isPristineForScrollingCapture
@@ -401,7 +398,6 @@ final class ShotterImageWindow: NSWindow, NSWindowDelegate {
 
 @MainActor
 private final class ShotterToolbarWindow: NSPanel {
-
   private let toolbarContainer: ShotterToolbarContainerView
   private weak var editor: ShotterEditorView?
 
@@ -447,11 +443,10 @@ private final class ShotterToolbarWindow: NSPanel {
 
 @MainActor
 private final class ShotterToolbarContainerView: NSView {
-
   private weak var editor: ShotterEditorView?
 
   var preferredSize: NSSize {
-    editor?.toolbarPreferredSize ?? ShotterToolbarView.preferredSize
+    editor?.toolbarPreferredSize ?? ShotterToolbar.preferredSize
   }
 
   init(editor: ShotterEditorView) {
@@ -492,7 +487,7 @@ final class ShotterEditorView: NSView {
   private var originalAnnotation: Annotation?
   private var movedAnnotation: Annotation?
   private var isPinned = false
-  private var toolbar: ShotterToolbarView!
+  private var toolbar: ShotterToolbar!
   private var activeSavePanel: NSSavePanel?
   private var exportTask: Task<Void, Never>?
   private var textField: NSTextField?
@@ -747,7 +742,7 @@ final class ShotterEditorView: NSView {
   }
 
   private func setupToolbar() {
-    toolbar = ShotterToolbarView(frame: NSRect(origin: .zero, size: ShotterToolbarView.preferredSize))
+    toolbar = ShotterToolbar(frame: NSRect(origin: .zero, size: ShotterToolbar.preferredSize))
     toolbar.onTool = { [weak self] in self?.select($0) }
     toolbar.onColor = { [weak self] color in self?.changeStyle { $0.color = color } }
     toolbar.onWidth = { [weak self] width in self?.changeStyle { $0.lineWidth = width } }
@@ -806,7 +801,7 @@ final class ShotterEditorView: NSView {
       && draft == nil && textField == nil && activeSavePanel == nil && exportTask == nil
   }
   fileprivate func refreshScrollingCaptureAvailability() { updateToolbar() }
-  var toolbarPreferredSize: NSSize { ShotterToolbarView.preferredSize }
+  var toolbarPreferredSize: NSSize { ShotterToolbar.preferredSize }
   func installToolbar(in container: NSView) {
     toolbar.removeFromSuperview(); container.addSubview(toolbar)
     toolbar.frame = container.bounds; toolbar.autoresizingMask = [.width, .height]
@@ -889,7 +884,7 @@ final class ShotterEditorView: NSView {
     }
     exportTask = Task { [weak self] in
       do {
-        _ = try await ShotterImageExporter.export(snapshot, to: url)
+        _ = try await ShotterExporter.export(snapshot, to: url)
         guard !Task.isCancelled, let self else { return }
         self.exportTask = nil
         self.activeSavePanel = nil
@@ -914,14 +909,14 @@ final class ShotterEditorView: NSView {
     commitTextEntry()
     guard let snapshot = exportSnapshot() else { return }
     exportTask = Task { [weak self] in
-      let data = try? await ShotterImageExporter.export(snapshot)
+      let data = try? await ShotterExporter.export(snapshot)
       guard !Task.isCancelled, let self else { return }
       self.exportTask = nil
       guard let data else { return }
       let pasteboard = NSPasteboard.general
       pasteboard.clearContents()
       guard pasteboard.setData(data, forType: .png) else { return }
-      InteractionFeedback.events.send(.screenshotCopied)
+      ClipboardEvents.checkNow(screenshot: true)
       self.hostWindow?.dismissWindow()
     }
   }

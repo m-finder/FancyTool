@@ -17,24 +17,23 @@ extension NSStatusItem {
 }
 
 @MainActor
-class Hidder {
-
-  public static let shared = Hidder()
+final class Hidder {
+  static let shared = Hidder()
 
   /// macOS 27 调整了菜单栏的收纳规则，旧的 status item 宽度机制不再可靠。
   /// 在该系统及更高版本隐藏此功能，避免产生空白状态项或错误布局。
-  nonisolated public static var isSupported: Bool {
+  nonisolated static var isSupported: Bool {
     if #available(macOS 27.0, *) {
       return false
     }
     return true
   }
 
-  public var length: CGFloat = 10000
+  let length: CGFloat = 10_000
   private var items: [NSStatusItem] = []
   private var mountRetryTask: Task<Void, Never>?
 
-  public var size: Int {
+  var size: Int {
     AppState.shared.hidderSize
   }
 
@@ -46,13 +45,13 @@ class Hidder {
   }
 
   // MARK: - 挂载
-  public func mount(toggleAfterMount: Bool = false){
+  func mount(toggleAfterMount: Bool = false) {
     guard Self.isSupported else {
       unmount()
       return
     }
 
-    self.unmount()
+    unmount()
 
     // 验证状态栏可用性
     let testItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -71,7 +70,6 @@ class Hidder {
       return
     }
     for index in 0..<2 {
-
       let item: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
       item.autosaveName = "FancyTool.Hidder.\(index)"
 
@@ -80,8 +78,8 @@ class Hidder {
         image.isTemplate = true
 
         button.image = image
-        button.target = AppMenuActions.shared
-        button.action = #selector(AppMenuActions.toggle(_:))
+        button.target = AppMenu.shared
+        button.action = #selector(AppMenu.toggleHidder(_:))
       }
 
       self.items.append(item)
@@ -90,11 +88,10 @@ class Hidder {
     if toggleAfterMount {
       toggle()
     }
-
   }
 
   // MARK: - 取消挂载
-  public func unmount(){
+  func unmount() {
     mountRetryTask?.cancel()
     mountRetryTask = nil
 
@@ -105,17 +102,16 @@ class Hidder {
       NSStatusBar.system.removeStatusItem(item)
     }
     items.removeAll()
-
   }
 
   // MARK: - 显示｜隐藏控制
-  public func toggle() {
+  func toggle() {
     guard Self.isSupported else { return }
-    self.leftItem?.isExpanded.toggle()
+    leftItem?.isExpanded.toggle()
   }
 
   // MARK: - 刷新 hidder 图标的尺寸
-  public func refresh() {
+  func refresh() {
     guard Self.isSupported else { return }
 
     let newSize = CGFloat(size)
@@ -128,5 +124,4 @@ class Hidder {
       }
     }
   }
-
 }

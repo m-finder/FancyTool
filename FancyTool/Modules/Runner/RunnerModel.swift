@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 import ImageIO
 
 struct RunnerModel: Identifiable, Codable, Hashable, Sendable {
@@ -16,15 +16,5 @@ struct RunnerModel: Identifiable, Codable, Hashable, Sendable {
   func imageSource() -> CGImageSource? {
     guard let url = try? RunnerStore.mediaURL(dataFileName) else { return nil }
     return CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
-  }
-
-  @MainActor
-  func getImage(_ index: Int) -> CGImage {
-    let safeIndex = (0..<min(frameNumber, RunnerGIFProcessor.maximumFrames)).contains(index) ? index : 0
-    if let source = imageSource(),
-       let image = RunnerGIFProcessor.displayFrame(source: source, index: safeIndex, height: RunnerGIFProcessor.displayHeight) {
-      return image
-    }
-    return #imageLiteral(resourceName: "default").cgImage(forProposedRect: nil, context: nil, hints: nil)!
   }
 }

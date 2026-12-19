@@ -1,7 +1,7 @@
 import AppKit
 
 @MainActor
-final class ShotterToolbarView: NSView {
+final class ShotterToolbar: NSView {
   enum Action { case undo, redo, delete, scrollingCapture, pin, save, copy, close }
   static let preferredSize = NSSize(width: 672, height: 104)
 

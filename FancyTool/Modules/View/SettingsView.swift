@@ -80,52 +80,26 @@ struct SettingsView: View {
     .frame(minWidth: 600, minHeight: 380)
   }
 
-  @ViewBuilder
   private var detail: some View {
-    switch navigation.selection ?? .universal {
-    case .universal:
-      SettingsDetailView {
-        MainSettingView()
-      }
-    case .hidder:
-      SettingsDetailView {
-        HidderSettingView()
-      }
-    case .texter:
-      SettingsDetailView {
-        TexterSettingView()
-      }
-    case .paster:
-      SettingsDetailView {
-        PasterSettingView()
-      }
-    case .rounder:
-      SettingsDetailView {
-        RounderSettingView()
-      }
-    case .monitor:
-      SettingsDetailView {
-        MonitorSettingView()
-      }
-    case .shotter:
-      SettingsDetailView {
-        ShotterSettingView()
-      }
-    case .duo:
-      SettingsDetailView {
-        DuoSettingView()
-      }
-    case .runner:
-      SettingsDetailView(expandsContent: true) {
-        RunnerSettingView()
+    let section = navigation.selection ?? .universal
+    return SettingsDetailView(expandsContent: section == .runner) {
+      switch section {
+      case .universal: MainSettings()
+      case .hidder: HidderSettings()
+      case .texter: TexterSettings()
+      case .paster: PasterSettings()
+      case .rounder: RounderSettings()
+      case .monitor: MonitorSettings()
+      case .duo: DuoSettings()
+      case .shotter: ShotterSettings()
+      case .runner: RunnerSettings()
       }
     }
   }
 }
 
 private struct SettingsDetailView<Content: View>: View {
-
-  var expandsContent = false
+  let expandsContent: Bool
   @ViewBuilder let content: Content
 
   var body: some View {
@@ -151,9 +125,6 @@ private struct SettingsDetailView<Content: View>: View {
   }
 }
 
-
-struct SettingsView_Previews: PreviewProvider {
-  static var previews: some View {
-    SettingsView()
-  }
+#Preview {
+  SettingsView()
 }

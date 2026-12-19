@@ -1,5 +1,5 @@
 //
-//  MonitorCpuView.swift
+//  MonitorView.swift
 //  FancyTool
 //
 //  Created by 吴雲放 on 2025/10/30.
@@ -9,22 +9,10 @@ import SwiftUI
 import SystemInfoKit
 
 struct MonitorView: View {
-  
-  let state: MonitorStatusSelection
-  let readings: MonitorStatusReadings
+  let state: MonitorSelection
+  let readings: MonitorReadings
 
-  private var upload: String {
-    MonitorByteFormatter.string(readings.upload)
-  }
-  
-  private var download: String {
-    MonitorByteFormatter.string(readings.download)
-  }
-  
-  
-  
-
-  private func icon(_ name: String, size: CGSize = CGSize(width: 14, height: 8)) -> some View {
+  private func icon(_ name: String, size: CGSize) -> some View {
     Image(nsImage: MonitorStatusSymbols.image(named: name))
       .resizable()
       .scaledToFit()
@@ -40,7 +28,7 @@ struct MonitorView: View {
 
   private var enabledMetrics: [Metric] {
     var result: [Metric] = []
-    if state.showCpu { result.append(Metric(id: String(localized: "CPU"), symbol: "cpu", value: readings.cpu)) }
+    if state.showCPU { result.append(Metric(id: String(localized: "CPU"), symbol: "cpu", value: readings.cpu)) }
     if state.showMemory { result.append(Metric(id: String(localized: "Memory"), symbol: "memorychip", value: readings.memory)) }
     if state.showStorage { result.append(Metric(id: String(localized: "Storage"), symbol: "internaldrive", value: readings.storage)) }
     if state.showBattery { result.append(Metric(id: String(localized: "Battery"), symbol: readings.batterySymbol, value: readings.battery)) }
@@ -50,8 +38,6 @@ struct MonitorView: View {
   var body: some View {
     let values = enabledMetrics
     let layout = state.layout
-    let upload = state.showNetWork ? upload : ""
-    let download = state.showNetWork ? download : ""
     HStack(spacing: layout.spacing) {
       if layout.pairsMetrics {
         ForEach(0..<((values.count + 1) / 2), id: \.self) { column in
@@ -60,7 +46,7 @@ struct MonitorView: View {
             VStack(spacing: 0) {
               metricRow(values[index], layout: layout)
               metricRow(values[index + 1], layout: layout)
-            }.frame(width: layout.metricWidth, height: MonitorStatusLayout.height)
+            }.frame(width: layout.metricWidth, height: MonitorLayout.height)
           } else {
             standaloneMetric(values[index], layout: layout)
           }
@@ -68,61 +54,61 @@ struct MonitorView: View {
       } else {
         ForEach(values) { metricRow($0, layout: layout) }
       }
-      if state.showNetWork {
+      if state.showNetwork {
         if layout.isNetworkOnly {
           HStack(spacing: 1) {
             icon("arrow.up.arrow.down", size: CGSize(width: 10, height: 8))
             VStack(alignment: .trailing, spacing: -1) {
-              Text(upload).frame(width: 40)
-              Text(download).frame(width: 40)
+              Text(readings.upload.text).frame(width: 40)
+              Text(readings.download.text).frame(width: 40)
             }
             .font(.system(size: 8))
             .monospacedDigit()
             .lineLimit(1)
           }
-          .frame(width: layout.networkWidth, height: MonitorStatusLayout.height)
-          .help(Text(verbatim: "↑ \(upload)/s  ↓ \(download)/s"))
+          .frame(width: layout.networkWidth, height: MonitorLayout.height)
+          .help(Text(verbatim: readings.networkDescription))
         } else {
           // Leading-aligned values stay beside the arrows at every digit count.
           // Fixed slots and a separate inset preserve the gap from other metrics.
           Grid(alignment: .leading, horizontalSpacing: 1, verticalSpacing: 0) {
-            networkRow(readings.upload, arrow: "arrow.up", layout: layout)
-            networkRow(readings.download, arrow: "arrow.down", layout: layout)
+            networkRow(readings.upload.text, arrow: "arrow.up", layout: layout)
+            networkRow(readings.download.text, arrow: "arrow.down", layout: layout)
           }
           .padding(.leading, layout.networkLeadingPadding)
-          .frame(width: layout.networkWidth, height: MonitorStatusLayout.height, alignment: .leading)
-          .help(Text(verbatim: "↑ \(upload)/s  ↓ \(download)/s"))
+          .frame(width: layout.networkWidth, height: MonitorLayout.height, alignment: .leading)
+          .help(Text(verbatim: readings.networkDescription))
         }
       }
     }
     .frame(
       width: layout.contentWidth,
-      height: MonitorStatusLayout.height,
+      height: MonitorLayout.height,
       alignment: .leading
     )
     .fixedSize()
   }
 
-  private func metricRow(_ metric: Metric, layout: MonitorStatusLayout) -> some View {
+  private func metricRow(_ metric: Metric, layout: MonitorLayout) -> some View {
     HStack(spacing: layout.metricInnerSpacing) {
       icon(metric.symbol, size: layout.metricIconSize)
       metricValue(metric, size: layout.metricFontSize)
         .frame(width: layout.metricValueWidth, alignment: .trailing)
     }
-    .frame(width: layout.metricWidth, height: layout.pairsMetrics ? layout.stackedRowHeight : MonitorStatusLayout.height)
+    .frame(width: layout.metricWidth, height: layout.pairsMetrics ? layout.stackedRowHeight : MonitorLayout.height)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(metric.id))
     .accessibilityValue(Text(PercentText.oneDecimal(metric.value)))
     .help(metric.id)
   }
 
-  private func standaloneMetric(_ metric: Metric, layout: MonitorStatusLayout) -> some View {
+  private func standaloneMetric(_ metric: Metric, layout: MonitorLayout) -> some View {
     VStack(spacing: 0) {
       icon(metric.symbol, size: layout.metricIconSize)
         .frame(height: layout.stackedRowHeight)
       metricValue(metric, size: layout.metricFontSize).frame(height: layout.stackedRowHeight)
     }
-    .frame(width: layout.standaloneWidth, height: MonitorStatusLayout.height)
+    .frame(width: layout.standaloneWidth, height: MonitorLayout.height)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(metric.id))
     .accessibilityValue(Text(PercentText.oneDecimal(metric.value)))
@@ -137,11 +123,11 @@ struct MonitorView: View {
       .fixedSize()
   }
 
-  private func networkRow(_ bytes: Double?, arrow: String, layout: MonitorStatusLayout) -> some View {
+  private func networkRow(_ text: String, arrow: String, layout: MonitorLayout) -> some View {
     GridRow {
       icon(arrow, size: layout.networkArrowSize)
         .frame(width: layout.networkArrowWidth, height: layout.stackedRowHeight)
-      Text(MonitorRateFormatter.compact(bytes))
+      Text(text)
         .font(.system(size: layout.networkFontSize, weight: .medium))
         .monospacedDigit()
         .lineLimit(1)
@@ -150,7 +136,6 @@ struct MonitorView: View {
                alignment: .leading)
     }
   }
-
 }
 
 @MainActor
@@ -168,35 +153,36 @@ private enum MonitorStatusSymbols {
   }
 }
 
-struct MonitorStatusSelection: Equatable {
-  let showCpu: Bool
+struct MonitorSelection: Equatable {
+  let showCPU: Bool
   let showMemory: Bool
   let showStorage: Bool
   let showBattery: Bool
-  let showNetWork: Bool
+  let showNetwork: Bool
   let compact: Bool
 
   @MainActor
   init(_ state: AppState = .shared) {
-    showCpu = state.showCpu
+    showCPU = state.showCPU
     showMemory = state.showMemory
     showStorage = state.showStorage
     showBattery = state.showBattery
-    showNetWork = state.showNetWork
+    showNetwork = state.showNetwork
     compact = state.monitorCompactLayout
   }
 
-  var layout: MonitorStatusLayout {
-    MonitorStatusLayout(metricCount: [showCpu, showMemory, showStorage, showBattery].filter { $0 }.count,
-                        showsNetwork: showNetWork, compact: compact)
+  var layout: MonitorLayout {
+    MonitorLayout(metricCount: [showCPU, showMemory, showStorage, showBattery].filter { $0 }.count,
+                  showsNetwork: showNetwork, compact: compact)
   }
 
-  func readings(_ bundle: SystemInfoBundle?) -> MonitorStatusReadings {
-    MonitorStatusReadings(bundle, cpu: showCpu, memory: showMemory, storage: showStorage,
-                          battery: showBattery, network: showNetWork)
+  @MainActor
+  func readings(_ bundle: SystemInfoBundle?, previous: MonitorReadings? = nil) -> MonitorReadings {
+    MonitorReadings(bundle, cpu: showCPU, memory: showMemory, storage: showStorage,
+                    battery: showBattery, network: showNetwork, previous: previous)
   }
 }
 
 #Preview {
-  MonitorView(state: MonitorStatusSelection(), readings: MonitorStatusSelection().readings(nil))
+  MonitorView(state: MonitorSelection(), readings: MonitorSelection().readings(nil))
 }

@@ -1,5 +1,5 @@
 //
-//  PasterPageIndicator.swift
+//  PageIndicator.swift
 //  FancyTool
 //
 //  Created by 吴雲放 on 2025/7/26.
@@ -8,15 +8,9 @@
 import SwiftUI
 
 struct PageIndicator: View {
-  
-  private let total: Int
-  @Binding private var current: Int
-  
-  public init(total: Int, current: Binding<Int>){
-    self.total = total
-    self._current = current
-  }
-  
+  let total: Int
+  @Binding var current: Int
+
   var body: some View {
     if total > 1 {
       ViewThatFits(in: .horizontal) {
@@ -65,7 +59,7 @@ struct PageIndicator: View {
     HStack(spacing: 6) {
       ForEach(0..<total, id: \.self) { index in
         Circle().fill(index == current ? Color.blue : Color.gray.opacity(0.5))
-          .frame(width: 8,height: 8)
+          .frame(width: 8, height: 8)
           .onTapGesture {
             withAnimation(.easeInOut(duration: 0.2)) {
               current = index

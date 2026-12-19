@@ -121,6 +121,7 @@ final class DuoWiFi: NSObject, ObservableObject, CLLocationManagerDelegate {
       catch { return false }
     }.value
     busyNetworkID = nil
+    if succeeded, !network.connected { DuoMetrics.shared.refreshCompanionWiFi() }
     refresh()
     error = succeeded ? nil : String(localized: "Unable to connect to this Wi-Fi network.")
     return succeeded

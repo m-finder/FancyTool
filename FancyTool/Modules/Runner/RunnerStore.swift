@@ -51,8 +51,8 @@ final class RunnerStore: @unchecked Sendable {
       let access = url.startAccessingSecurityScopedResource()
       defer { if access { url.stopAccessingSecurityScopedResource() } }
       guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-            size <= RunnerGIFProcessor.maximumInputBytes else { throw RunnerGIFProcessor.ImportError.tooLarge }
-      let prepared = try RunnerGIFProcessor.prepare(Data(contentsOf: url))
+            size <= RunnerGIF.maximumInputBytes else { throw RunnerGIF.ImportError.tooLarge }
+      let prepared = try RunnerGIF.prepare(Data(contentsOf: url))
       try store.add(prepared, id: UUID(), isDefault: false)
     }
   }
@@ -153,7 +153,7 @@ final class RunnerStore: @unchecked Sendable {
             let url = Bundle.main.url(forResource: resourceName, withExtension: "gif") else { continue }
       let existingIndex = runners.firstIndex(where: { $0.id == id })
       if let existingIndex, !runners[existingIndex].isDefault { continue }
-      let outputHeight = (Int(resourceName) ?? 0) >= 5 ? 88 : RunnerGIFProcessor.displayHeight
+      let outputHeight = (Int(resourceName) ?? 0) >= 5 ? 88 : RunnerGIF.displayHeight
       let sourceData = try Data(contentsOf: url)
       let sourceDigest = Data(SHA256.hash(data: sourceData))
       let mediaData = existingIndex.flatMap { try? Data(contentsOf: Self.mediaURL(runners[$0].dataFileName)) }
@@ -164,7 +164,7 @@ final class RunnerStore: @unchecked Sendable {
         preparedDefaults.insert(id)
         continue
       }
-      let prepared = try RunnerGIFProcessor.prepare(sourceData, outputHeight: outputHeight)
+      let prepared = try RunnerGIF.prepare(sourceData, outputHeight: outputHeight)
       if let existingIndex, runners[existingIndex].isDefault {
         let existing = runners[existingIndex]
         let mediaURL = try Self.mediaURL(existing.dataFileName)

@@ -18,43 +18,43 @@
 
 FancyTool brings colorful text, clipboard history, system monitoring, quick controls, and screenshots to your menu bar, along with animated icons and a status dog. Enable the modules you need for a lightweight, practical Mac utility with a little personality.
 
-## Screenshots
-
-Current development build. Click an image to view it at full size.
-
-<table>
-  <tr><th>Texter</th><th>Monitor</th><th>Duo</th></tr>
-  <tr><td align="center" valign="top"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/texter@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/texter@2x.png" width="300" alt="Texter signature and color controls"></a></td><td align="center" valign="top"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/monitor@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/monitor@2x.png" width="270" alt="Live system monitoring panel"></a></td><td align="center" valign="top"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo@2x.png" width="292" alt="Duo controls for Wi-Fi, Bluetooth, sound, display, and input source"></a></td></tr>
-</table>
-
-### Clipboard and screenshot tools
-
-<p><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/paster@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/paster@2x.png" width="960" alt="Clipboard history with search and pinned items"></a></p>
-
-<p><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/shotter@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/shotter@2x.png" width="680" alt="Screenshot editor with annotation tools"></a></p>
-
-### Settings
-
-<table>
-  <tr><th>General</th><th>Runner</th></tr>
-  <tr><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-universal@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-universal@2x.png" width="420" alt="General preferences"></a></td><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-runner@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-runner@2x.png" width="420" alt="Animated icon and status dog settings"></a></td></tr>
-</table>
-
-<details>
-<summary>Show more settings screenshots</summary>
+## Animated module previews
 
 <table>
   <tr><th>Texter</th><th>Monitor</th></tr>
-  <tr><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-texter@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-texter@2x.png" width="420" alt="Signature appearance settings"></a></td><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-monitor@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-monitor@2x.png" width="420" alt="Monitor metric settings"></a></td></tr>
-  <tr><th>Duo</th><th>Paster</th></tr>
-  <tr><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-duo@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-duo@2x.png" width="420" alt="Duo menu bar settings"></a></td><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-paster@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-paster@2x.png" width="420" alt="Clipboard settings"></a></td></tr>
-  <tr><th>Shotter</th><th>Rounder</th></tr>
-  <tr><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-shotter@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-shotter@2x.png" width="420" alt="Screenshot shortcut settings"></a></td><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-rounder@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-rounder@2x.png" width="420" alt="Screen corner radius setting"></a></td></tr>
+  <tr>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/texter.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/texter.gif" width="384" alt="Signature colors, borders, and the status pup making a heart"></a></td>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/monitor.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/monitor.gif" width="384" alt="Menu bar metrics and the live system monitor panel"></a></td>
+  </tr>
+  <tr><th>Duo · Mode 1</th><th>Runner</th></tr>
+  <tr>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo-ring.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo-ring.gif" width="384" alt="Ring-style Duo controls with barking on volume changes and a face mask when muted"></a></td>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/runner.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/runner.gif" width="384" alt="Animated icon settings and status pup animations"></a></td>
+  </tr>
+  <tr><th>Duo · Mode 2</th><th>Rounder</th></tr>
+  <tr>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo-battery.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo-battery.gif" width="384" alt="Battery-style Duo controls with barking on volume changes and a face mask when muted"></a></td>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/rounder.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/rounder.gif" width="384" alt="Screen corners and corner radius settings"></a></td>
+  </tr>
+  <tr><th colspan="2">Paster</th></tr>
+  <tr>
+    <td align="center" colspan="2"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/paster.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/paster.gif" width="900" alt="Clipboard history and pinned item examples"></a></td>
+  </tr>
+  <tr><th colspan="2">Shotter</th></tr>
+  <tr>
+    <td align="center" colspan="2"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/shotter.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/shotter.gif" width="900" alt="Adding a rectangle, arrow, step number, and text to a screenshot of Settings"></a></td>
+  </tr>
 </table>
 
-</details>
+### Status dog interactions
 
-The interface varies with your macOS version and appearance settings. Hidder is unavailable on macOS 27 and is not shown.
+| Copy feedback · Paster | Screenshot feedback · Shotter | Click interaction · Runner |
+| --- | --- | --- |
+| Fetches a note after copying | Raises a camera after a screenshot | Left-click for head pats or a spin |
+
+<p align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/interactions.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/interactions.gif" width="900" alt="Status dog interactions for copy, screenshots and clicks"></a></p>
+
+Menu bar folding is unavailable on macOS 27 and later.
 
 ## Features
 
@@ -67,7 +67,6 @@ The interface varies with your macOS version and appearance settings. Hidder is 
 | **Shotter** | Capture a region, window, or screen with pixel dimensions shown during selection, or manually scroll within a fixed area to stitch a long screenshot. Add shapes, arrows, freehand strokes, highlights, text, numbers, and opaque redactions. Adjust colors, line widths, and font sizes; move or delete annotations; undo, redo, pin, copy, or save a full-resolution PNG. |
 | **Runner** | Choose built-in animations or drop in custom GIFs, resized for display on import with file size and frame count limits, and adjust playback speed with CPU usage. The status dog reacts to system load, charging, inactivity, screenshot copies, and signature changes. |
 | **Rounder** | Add adjustable rounded corners to the screen. |
-| **Hidder** | Collapse or expand menu bar icons using a dot marker. Available on macOS versions earlier than 27. |
 
 The interface supports Simplified Chinese, English, Japanese, Korean, German, and French. FancyTool checks for updates once a day, supports manual checks, and shows a menu bar notice when a new version is available.
 
@@ -116,7 +115,6 @@ Manage these permissions in **System Settings → Privacy & Security**.
 | --- | --- |
 | **14.6 or later** | Minimum supported version |
 | **26 or later** | Texter, Monitor, Duo, and Paster use native glass materials; earlier versions use a compatible appearance |
-| **27 or later** | Hidder is automatically hidden and disabled |
 
 ## Build from source
 

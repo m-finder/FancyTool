@@ -18,43 +18,43 @@
 
 FancyTool 把炫彩签名、剪贴板历史、系统监控、聚合控制和截图等常用工具放进菜单栏，也提供动态图标和状态小狗。各模块可按需启用，目标是做一个轻量、实用、有趣的 Mac 小工具。
 
-## 实际效果
-
-以下为当前开发版本的实际界面。点击图片可查看原图。
+## 模块动图
 
 <table>
-  <tr><th>炫彩签名 · Texter</th><th>系统监控 · Monitor</th><th>聚合控制 · Duo</th></tr>
-  <tr><td align="center" valign="top"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/texter@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/texter@2x.png" width="300" alt="炫彩签名弹窗与配色设置"></a></td><td align="center" valign="top"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/monitor@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/monitor@2x.png" width="270" alt="系统监控实时面板"></a></td><td align="center" valign="top"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo@2x.png" width="292" alt="聚合控制中的 Wi-Fi、蓝牙、声音、显示器和输入法"></a></td></tr>
+  <tr><th>炫彩签名 · Texter</th><th>系统监控 · Monitor</th></tr>
+  <tr>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/texter.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/texter.gif" width="384" alt="签名配色、边框变化与南国比心反馈"></a></td>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/monitor.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/monitor.gif" width="384" alt="系统监控菜单栏项目与实时监控窗口"></a></td>
+  </tr>
+  <tr><th>聚合控制 · Duo · 模式 1</th><th>动态图标 · Runner</th></tr>
+  <tr>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo-ring.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo-ring.gif" width="384" alt="圆环模式、音量调节时吠叫与静音时佩戴口罩"></a></td>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/runner.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/runner.gif" width="384" alt="动态图标设置与状态小狗动画"></a></td>
+  </tr>
+  <tr><th>聚合控制 · Duo · 模式 2</th><th>屏幕圆角 · Rounder</th></tr>
+  <tr>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo-battery.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/duo-battery.gif" width="384" alt="电池模式、音量调节时吠叫与静音时佩戴口罩"></a></td>
+    <td align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/rounder.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/rounder.gif" width="384" alt="屏幕圆角与圆角设置变化"></a></td>
+  </tr>
+  <tr><th colspan="2">剪贴面板 · Paster</th></tr>
+  <tr>
+    <td align="center" colspan="2"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/paster.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/paster.gif" width="900" alt="剪贴历史与置顶示例"></a></td>
+  </tr>
+  <tr><th colspan="2">截图工具 · Shotter</th></tr>
+  <tr>
+    <td align="center" colspan="2"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/shotter.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/shotter.gif" width="900" alt="在设置窗口截图上添加矩形、箭头、序号和文字"></a></td>
+  </tr>
 </table>
 
-### 剪贴面板与截图工具
+### 状态小狗互动
 
-<p><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/paster@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/paster@2x.png" width="960" alt="支持搜索和置顶的剪贴记录"></a></p>
+| 复制反馈 · Paster | 截图反馈 · Shotter | 点击互动 · Runner |
+| --- | --- | --- |
+| 复制内容后叼起便签 | 截图后举起相机 | 左键触发摸头或旋转 |
 
-<p><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/shotter@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/shotter@2x.png" width="680" alt="带标注工具栏的截图编辑器"></a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/interactions.gif"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/interactions.gif" width="900" alt="状态小狗的复制、截图和点击互动"></a></p>
 
-### 设置界面
-
-<table>
-  <tr><th>通用</th><th>动态图标</th></tr>
-  <tr><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-universal@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-universal@2x.png" width="420" alt="通用设置"></a></td><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-runner@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-runner@2x.png" width="420" alt="动态图标与状态小狗设置"></a></td></tr>
-</table>
-
-<details>
-<summary>展开其他设置截图</summary>
-
-<table>
-  <tr><th>炫彩签名</th><th>系统监控</th></tr>
-  <tr><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-texter@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-texter@2x.png" width="420" alt="炫彩签名外观设置"></a></td><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-monitor@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-monitor@2x.png" width="420" alt="监控项目设置"></a></td></tr>
-  <tr><th>聚合控制</th><th>剪贴面板</th></tr>
-  <tr><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-duo@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-duo@2x.png" width="420" alt="聚合控制菜单栏设置"></a></td><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-paster@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-paster@2x.png" width="420" alt="剪贴面板设置"></a></td></tr>
-  <tr><th>截图工具</th><th>屏幕圆角</th></tr>
-  <tr><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-shotter@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-shotter@2x.png" width="420" alt="截图快捷键设置"></a></td><td><a href="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-rounder@2x.png"><img src="https://raw.githubusercontent.com/m-finder/FancyToolApp/main/doc/screenshots/settings-rounder@2x.png" width="420" alt="屏幕圆角设置"></a></td></tr>
-</table>
-
-</details>
-
-界面会随 macOS 版本和系统外观变化。macOS 27 不提供菜单栏折叠模块，因此未展示 Hidder 截图。
+macOS 27 及以上版本不提供菜单栏折叠功能。
 
 ## 功能概览
 
@@ -67,7 +67,6 @@ FancyTool 把炫彩签名、剪贴板历史、系统监控、聚合控制和截�
 | **截图工具 · Shotter** | 截取区域、窗口或整屏，显示选区像素尺寸；支持固定区域内手动滚动并拼成长图，以及形状、箭头、画笔、荧光笔、文字、序号及实心遮挡，可调整颜色、线宽和字号，移动或删除标注，撤销、重做、置顶、复制和保存原始分辨率 PNG。 |
 | **动态图标 · Runner** | 选择内置动态图标或拖入自定义 GIF，导入时按显示尺寸处理并限制文件大小与帧数，可按 CPU 使用率调整播放速度；状态小狗会随忙碌、充电和空闲状态切换动作，也会在截图复制或签名修改后短暂回应。 |
 | **屏幕圆角 · Rounder** | 为屏幕边缘添加可调节的圆角。 |
-| **菜单栏折叠 · Hidder** | 通过圆点标记收起或展开菜单栏图标，仅在 macOS 27 以下提供。 |
 
 界面支持简体中文、英语、日语、韩语、德语和法语。应用每天自动检测一次更新，也可从菜单手动检测；发现新版本时会在菜单栏提示。
 
@@ -116,7 +115,6 @@ FancyTool 把炫彩签名、剪贴板历史、系统监控、聚合控制和截�
 | --- | --- |
 | **macOS 14.6 及以上** | 应用最低运行要求 |
 | **macOS 26 及以上** | Texter、系统监控、聚合控制和剪贴面板使用系统原生玻璃材质；较早版本使用兼容外观 |
-| **macOS 27 及以上** | 菜单栏折叠模块自动隐藏并停用 |
 
 ## 从源码构建
 

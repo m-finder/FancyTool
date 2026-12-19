@@ -19,15 +19,14 @@ final class Duo {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     item.autosaveName = "FancyTool.Duo"
     self.item = item
-    item.length = DuoStatusGlyph.size.width
-    item.button?.target = AppMenuActions.shared
-    item.button?.action = #selector(AppMenuActions.duoPopover(_:))
+    item.button?.target = AppMenu.shared
+    item.button?.action = #selector(AppMenu.duoPopover(_:))
     item.button?.imagePosition = .imageOnly
     statusSubscription = DuoMetrics.shared.objectWillChange
       .merge(with: DuoInputSources.shared.objectWillChange)
       .receive(on: DispatchQueue.main)
-      .sink { [weak self] in self?.refreshStatus() }
-    refreshStatus()
+      .sink { [weak self] in self?.refreshStatusGlyph() }
+    refreshStatusGlyph()
   }
 
   func unmount() {
@@ -46,29 +45,33 @@ final class Duo {
     if panel?.isShown == true { panel?.close(); return }
     DuoBrightness.shared.refresh()
     let maximumHeight = sender.window?.screen.map { $0.visibleFrame.height - 22 } ?? 700
-    let content = DuoPopoverView(maximumPanelHeight: maximumHeight) { [weak self] height in
-      self?.panel?.setContentSize(NSSize(width: DuoPopoverView.panelSize.width, height: height))
+    let content = DuoPopover(maximumPanelHeight: maximumHeight) { [weak self] height in
+      self?.panel?.setContentSize(NSSize(width: DuoPopover.panelSize.width, height: height))
     }
-    let panel = StatusItemPanel(size: DuoPopoverView.panelSize, content: content, contentPadding: 12, resizesContent: true)
-    panel.onClose = { [weak self] in self?.panel = nil }
-    self.panel = panel
-    panel.show(relativeTo: sender)
+    if panel == nil { panel = StatusItemPanel(size: DuoPopover.panelSize, resizesContent: true) }
+    panel?.show(relativeTo: sender, size: DuoPopover.panelSize, content: content, padding: 12)
   }
 
   func closePanel() { panel?.close() }
 
-  private func refreshStatus() {
+  func refreshStatusGlyph() {
     guard let button = item?.button else { return }
     let snapshot = DuoStatusSnapshot()
     guard statusSnapshot != snapshot else { return }
-    if statusSnapshot?.hasSameMetrics(as: snapshot) != true { inputImages.removeAll() }
-    guard let image = inputImages[snapshot.inputBadge] ?? statusImage.render(snapshot.glyph) else { return }
-    inputImages[snapshot.inputBadge] = image
+    let sameMetrics = statusSnapshot?.hasSameMetrics(as: snapshot) == true
+    if !sameMetrics { inputImages.removeAll() }
+    if !sameMetrics || statusSnapshot?.inputBadge != snapshot.inputBadge {
+      guard let image = inputImages[snapshot.inputBadge] ?? statusImage.render(snapshot.glyph) else { return }
+      inputImages[snapshot.inputBadge] = image
+      if item?.length != image.size.width { item?.length = image.size.width }
+      statusImage.update(image, on: button)
+    }
     statusSnapshot = snapshot
-    statusImage.update(image, on: button)
-    button.toolTip = snapshot.description
+    let description = snapshot.description
+    guard button.toolTip != description else { return }
+    button.toolTip = description
     button.setAccessibilityLabel(String(localized: "Quick Controls"))
-    button.setAccessibilityValue(snapshot.description)
+    button.setAccessibilityValue(description)
   }
 }
 
@@ -80,6 +83,7 @@ private struct DuoStatusSnapshot: Equatable {
   let muted: Bool
   let inputBadge: String
   let inputName: String
+  let glyphStyle: DuoStatusGlyphStyle
 
   init() {
     let metrics = DuoMetrics.shared
@@ -89,16 +93,20 @@ private struct DuoStatusSnapshot: Equatable {
     muted = metrics.audio.muted
     inputBadge = DuoInputSources.shared.shortName
     inputName = DuoInputSources.shared.currentName
+    glyphStyle = AppState.shared.duoStatusGlyphStyle
   }
 
   var glyph: some View {
     DuoStatusGlyph(batteryLevel: battery.map { Double($0.percentage) / 100 },
                    charging: battery?.charging == true, pluggedIn: battery?.pluggedIn == true,
-                   connected: connected, volume: volume, muted: muted, inputBadge: inputBadge)
+                   connected: connected, volume: volume, muted: muted, inputBadge: inputBadge, style: glyphStyle)
   }
 
   func hasSameMetrics(as other: Self) -> Bool {
-    battery == other.battery && connected == other.connected && volume == other.volume && muted == other.muted
+    battery?.percentage == other.battery?.percentage && battery?.charging == other.battery?.charging
+      && battery?.pluggedIn == other.battery?.pluggedIn && connected == other.connected
+      && glyphStyle == other.glyphStyle
+      && DuoStatusGlyph.soundBars(volume, muted: muted) == DuoStatusGlyph.soundBars(other.volume, muted: other.muted)
   }
 
   var description: String {
@@ -111,28 +119,19 @@ private struct DuoStatusSnapshot: Equatable {
   }
 }
 
-/// Battery and Wi-Fi form the two sides of one emblem. The current input
-/// source occupies its center; the lower opening carries the sound mark.
-struct DuoStatusGlyph: View {
-  let batteryLevel: Double?
-  let charging: Bool
-  var pluggedIn = false
-  let connected: Bool
-  let volume: Double?
-  let muted: Bool
-  let inputBadge: String
-  static let size = NSSize(width: 26, height: 22)
+enum DuoStatusGlyphStyle: String, CaseIterable {
+  case compact, battery = "open"
 
-  var body: some View {
-    DuoStatusEmblem(batteryLevel: batteryLevel, charging: charging, pluggedIn: pluggedIn, connected: connected,
-                    volume: volume, muted: muted, inputBadge: inputBadge)
-      .foregroundStyle(.primary)
-      .frame(width: Self.size.width, height: Self.size.height)
-      .fixedSize()
+  var title: LocalizedStringKey {
+    switch self {
+    case .compact: "Ring"
+    case .battery: "Battery"
+    }
   }
 }
 
-struct DuoStatusEmblem: View {
+struct DuoStatusGlyph: View {
+  @Environment(\.colorScheme) private var scheme
   let batteryLevel: Double?
   let charging: Bool
   var pluggedIn = false
@@ -140,49 +139,136 @@ struct DuoStatusEmblem: View {
   let volume: Double?
   let muted: Bool
   let inputBadge: String
+  var style: DuoStatusGlyphStyle = .compact
+  var normalBatteryColor: Color = .yellow
 
-  private var charge: Double { batteryLevel.flatMap { $0.isFinite ? min(1, max(0, $0)) : nil } ?? 1 }
-  private var batteryColor: Color {
-    guard batteryLevel?.isFinite == true else { return .secondary }
-    return charging || pluggedIn ? .green : .yellow
+  private var charge: Double? {
+    batteryLevel.flatMap { $0.isFinite ? min(1, max(0, $0)) : nil }
   }
-  private var level: Double { muted ? 0 : (volume.flatMap { $0.isFinite ? min(1, max(0, $0)) : nil } ?? 0) }
-  private var filledSoundBars: Int {
-    guard volume != nil, !muted, level > 0 else { return 0 }
-    return level < 0.33 ? 1 : (level < 0.67 ? 3 : 5)
+
+  private var showsPower: Bool { charging || pluggedIn }
+
+  private var batteryColor: Color {
+    guard let charge else { return .secondary }
+    if showsPower {
+      return scheme == .dark ? .green : Color(red: 0, green: 0.59, blue: 0.35)
+    }
+    if style == .battery && charge < 0.2 { return .red }
+    return normalBatteryColor
   }
 
   var body: some View {
     ZStack {
-      ZStack {
-        DuoBatteryArc().stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-          .opacity(0.22)
-        DuoBatteryArc().trim(from: 0, to: charge)
+      switch style {
+      case .compact:
+        compactGauge
+        ringArcs([(-70, -52), (-36, -10), (6, 40)])
           .stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-      }
-      .foregroundStyle(batteryColor)
-      .mask {
-        Rectangle().overlay {
-          if charging {
-            Capsule().frame(width: 5.8, height: 8).position(DuoEmblemGeometry.powerPosition)
-              .blendMode(.destinationOut)
-          }
-        }.compositingGroup()
-      }
-      DuoSignalArcs().stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-        .opacity(connected ? 1 : 0.3)
-      Text(inputBadge).font(.system(size: 6.6, weight: .semibold, design: .rounded))
-        .lineLimit(1).minimumScaleFactor(0.7)
-        .frame(width: 8, height: 9).position(x: 12, y: 9.6)
-      DuoSoundWaveform(filledBars: filledSoundBars, muted: muted || volume == 0)
-        .position(x: 12, y: 18.5)
-      if charging {
-        DuoChargeBolt().fill(.green)
-          .frame(width: 3.4, height: 5.6).position(DuoEmblemGeometry.powerPosition)
+          .opacity(connected ? 1 : 0.3)
+        badge(size: 7.5, width: 10).position(x: 13, y: 9.5)
+        soundWave.position(x: 13, y: 18)
+      case .battery:
+        batteryGauge
+        UnevenRoundedRectangle(bottomTrailingRadius: 1.5, topTrailingRadius: 1.5)
+          .fill(batteryColor).frame(width: 1.5, height: 4).position(x: 27.25, y: 11)
       }
     }
-    .frame(width: 24, height: 22)
+    .foregroundStyle(.primary)
+    .frame(width: style == .compact ? 26 : 28, height: 22)
+    .fixedSize()
     .accessibilityHidden(true)
+  }
+
+  private func badge(size: CGFloat, width: CGFloat) -> some View {
+    Text(inputBadge).font(.system(size: size, weight: style == .compact ? .semibold : .bold, design: .rounded))
+      .lineLimit(1).minimumScaleFactor(0.65).frame(width: width)
+  }
+
+  private var compactArc: Path {
+    ringArcs(showsPower ? [(140, 153), (223, 250)] : [(140, 250)])
+  }
+
+  private func ringArcs(_ segments: [(Double, Double)]) -> Path {
+    Path { path in
+      for (start, end) in segments {
+        let angle = Angle.degrees(start)
+        path.move(to: CGPoint(x: 13 + 9.1 * cos(angle.radians), y: 10.6 + 9.1 * sin(angle.radians)))
+        path.addArc(center: CGPoint(x: 13, y: 10.6), radius: 9.1,
+                    startAngle: angle, endAngle: .degrees(end), clockwise: false)
+      }
+    }
+  }
+
+  private var batteryGauge: some View {
+    let width: CGFloat = 25
+    let powerPosition = CGPoint(x: 13, y: 18)
+    return ZStack {
+      HStack(spacing: 0) {
+        batteryColor.opacity(0.95).frame(width: width * (charge ?? 0))
+        Color.primary.opacity(scheme == .dark ? 0.55 : 0.4)
+      }
+      .frame(width: width, height: 13)
+      .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .circular))
+      .position(x: 13, y: 11)
+      ZStack {
+        Image(systemName: connected ? "wifi" : "wifi.slash")
+          .font(.system(size: 5.5, weight: .bold))
+          .opacity(connected ? 1 : 0.5).position(x: 19, y: 8)
+        badge(size: 7.5, width: 9).position(x: 7, y: 10.5)
+        soundWave.scaleEffect(0.7).position(x: 19, y: 14)
+        if showsPower {
+          Circle().frame(width: 7, height: 7).position(powerPosition)
+        }
+      }
+      .foregroundStyle(.white)
+      .compositingGroup()
+      .blendMode(.destinationOut)
+      if showsPower {
+        powerSymbol(size: 4.75)
+          .transformEffect(charging ? CGAffineTransform(translationX: -0.25, y: 0.25) : .identity)
+          .position(powerPosition)
+      }
+    }
+    .compositingGroup()
+  }
+
+  private func powerSymbol(size: CGFloat) -> some View {
+    Image(systemName: charging ? "bolt.fill" : "powerplug.fill")
+      .font(.system(size: size, weight: .semibold)).foregroundStyle(batteryColor)
+      .rotationEffect(.degrees(charging ? 0 : -90))
+  }
+
+  private var compactGauge: some View {
+    let path = compactArc
+    let stroke = StrokeStyle(lineWidth: 1.5, lineCap: .round)
+    return ZStack {
+      path.stroke(style: stroke).opacity(0.23)
+      if charge != 0 {
+        path.trimmedPath(from: 0, to: charge ?? 1).stroke(batteryColor, style: stroke)
+      }
+      if showsPower {
+        powerSymbol(size: 6).position(x: 4, y: 9.5)
+      }
+    }
+    .foregroundStyle(batteryColor)
+    .compositingGroup()
+  }
+
+  static func soundBars(_ volume: Double?, muted: Bool) -> Int? {
+    guard !muted, volume != 0 else { return nil }
+    guard let volume, volume.isFinite, volume > 0 else { return 0 }
+    return volume < 0.33 ? 1 : (volume < 0.67 ? 2 : 3)
+  }
+
+  @ViewBuilder private var soundWave: some View {
+    DuoSoundWaveform(filledBars: Self.soundBars(volume, muted: muted).map {
+      switch $0 {
+      case 0: 0
+      case 1: 1
+      case 2: 3
+      default: 5
+      }
+    } ?? 0, muted: muted || volume == 0)
   }
 }
 
@@ -214,54 +300,5 @@ private struct DuoSoundWaveform: View {
       }
     }
     .frame(width: 10.2, height: 6.2)
-  }
-}
-
-private struct DuoChargeBolt: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-    path.move(to: CGPoint(x: 0.72, y: 0))
-    path.addLine(to: CGPoint(x: 0, y: 0.55))
-    path.addLine(to: CGPoint(x: 0.42, y: 0.55))
-    path.addLine(to: CGPoint(x: 0.24, y: 1))
-    path.addLine(to: CGPoint(x: 1, y: 0.39))
-    path.addLine(to: CGPoint(x: 0.57, y: 0.39))
-    path.closeSubpath()
-    return path.applying(CGAffineTransform(scaleX: rect.width, y: rect.height))
-  }
-}
-
-/// The left half is a battery gauge; the right half carries Wi-Fi status.
-/// The Wi-Fi segments share the battery gauge's circle and grow progressively
-/// longer from top to bottom.
-private enum DuoEmblemGeometry {
-  static let center = CGPoint(x: 12, y: 10.6)
-  static let radius = 9.1
-  static let batteryStart = Angle.degrees(140)
-  static let batteryEnd = Angle.degrees(250)
-  static let powerPosition = CGPoint(x: center.x - radius, y: center.y)
-}
-
-private struct DuoBatteryArc: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-    path.addArc(center: DuoEmblemGeometry.center, radius: DuoEmblemGeometry.radius,
-                startAngle: DuoEmblemGeometry.batteryStart, endAngle: DuoEmblemGeometry.batteryEnd, clockwise: false)
-    return path.applying(CGAffineTransform(scaleX: rect.width / 24, y: rect.height / 22))
-  }
-}
-
-private struct DuoSignalArcs: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-    let center = DuoEmblemGeometry.center
-    let radius = DuoEmblemGeometry.radius
-    for (start, end) in [(-70.0, -52.0), (-36.0, -10.0), (6.0, 40.0)] {
-      let angle = Angle.degrees(start)
-      path.move(to: CGPoint(x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians)))
-      path.addArc(center: center, radius: radius,
-                 startAngle: .degrees(start), endAngle: .degrees(end), clockwise: false)
-    }
-    return path.applying(CGAffineTransform(scaleX: rect.width / 24, y: rect.height / 22))
   }
 }

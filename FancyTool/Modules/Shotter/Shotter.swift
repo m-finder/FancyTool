@@ -16,7 +16,6 @@ struct ShotterCaptureSelection {
 }
 
 enum ShotterCoordinateSpace {
-
   private static var primaryDisplayTop: CGFloat {
     let mainDisplay = CGMainDisplayID()
     return NSScreen.screens.first { screen in
@@ -52,15 +51,6 @@ enum ShotterCoordinateSpace {
       width: rect.width,
       height: rect.height
     )
-  }
-
-  static func appKitRects(fromQuartz rect: CGRect) -> [NSRect] {
-    [NSRect(
-      x: rect.minX,
-      y: primaryDisplayTop - rect.maxY,
-      width: rect.width,
-      height: rect.height
-    )]
   }
 
   static func boundingAppKitRect(fromQuartz rect: CGRect) -> NSRect {
@@ -106,7 +96,6 @@ enum ShotterCoordinateSpace {
 
 @MainActor
 final class Shotter {
-
   static let shared = Shotter()
 
   // Preview windows opt out of AppKit's legacy release-on-close behavior, so
@@ -114,33 +103,33 @@ final class Shotter {
   private var imageWindows: [ShotterImageWindowHandle] = []
   // Holds windows closed by unmount until AppKit's deferred cleanup finishes.
   private var retiringImageWindows: [ShotterImageWindowHandle] = []
-  private var selectionController: ShotterSelectionController?
-  private var scrollCaptureController: ShotterScrollCaptureController?
+  private var selectionController: ShotterSelector?
+  private var scrollCaptureController: ShotterScrollCapture?
   private var captureTask: Task<Void, Never>?
   private var isMounted = false
 
   private init() {}
 
-  public func mount() {
+  func mount() {
     isMounted = true
     ShotterShortcut.shared.mount { [weak self] in
       self?.startSelection()
     }
   }
 
-  public func unmount() {
+  func unmount() {
     isMounted = false
     ShotterShortcut.shared.unmount()
     cancelSelection()
     closeImageWindows()
   }
 
-  public func startSelection(mode: ShotterCaptureSelection.Mode = .image) {
+  func startSelection(mode: ShotterCaptureSelection.Mode = .image) {
     guard isMounted, selectionController == nil, scrollCaptureController == nil, captureTask == nil else { return }
     guard ensureScreenCapturePermission() else { return }
 
     let targetApp = NSWorkspace.shared.frontmostApplication
-    let controller = ShotterSelectionController(mode: mode)
+    let controller = ShotterSelector(mode: mode)
     controller.onComplete = { [weak self, weak controller] selection in
       guard let self, let controller, self.selectionController === controller else { return }
       let selectedApp = selection.targetProcessID.flatMap { NSRunningApplication(processIdentifier: $0) } ?? targetApp
@@ -181,7 +170,7 @@ final class Shotter {
     return true
   }
 
-  public func cancelSelection() {
+  func cancelSelection() {
     captureTask?.cancel()
     captureTask = nil
     let controller = selectionController
@@ -194,7 +183,7 @@ final class Shotter {
 
   private func startScrollCapture(selection: ShotterCaptureSelection, targetApp: NSRunningApplication?) {
     selectionController = nil
-    let controller = ShotterScrollCaptureController()
+    let controller = ShotterScrollCapture()
     scrollCaptureController = controller
     controller.onComplete = { [weak self, weak controller] image, scale in
       guard let self, let controller, self.scrollCaptureController === controller else { return }
@@ -347,7 +336,7 @@ final class Shotter {
     in selectionRect: NSRect,
     from content: SCShareableContent
   ) async throws -> CGImage? {
-    let portions: [(screen: NSScreen, display: SCDisplay, rect: NSRect, scale: CGFloat)] = NSScreen.screens.compactMap { screen in
+    let portions: [(screen: NSScreen, filter: SCContentFilter, rect: NSRect, scale: CGFloat)] = NSScreen.screens.compactMap { screen in
       guard let displayID = ShotterCoordinateSpace.displayID(for: screen),
             let display = content.displays.first(where: { $0.displayID == displayID }) else {
         return nil
@@ -355,7 +344,7 @@ final class Shotter {
       let portion = selectionRect.intersection(screen.frame)
       guard !portion.isNull, !portion.isEmpty else { return nil }
       let filter = SCContentFilter(display: display, excludingWindows: [])
-      return (screen, display, portion, max(CGFloat(filter.pointPixelScale), 1))
+      return (screen, filter, portion, max(CGFloat(filter.pointPixelScale), 1))
     }
     guard !portions.isEmpty else { return nil }
 
@@ -384,7 +373,6 @@ final class Shotter {
         continue
       }
 
-      let filter = SCContentFilter(display: portion.display, excludingWindows: [])
       let configuration = SCStreamConfiguration()
       configuration.showsCursor = false
       configuration.scalesToFit = false
@@ -393,7 +381,7 @@ final class Shotter {
       configuration.height = max(1, Int((sourceRect.height * portion.scale).rounded(.up)))
 
       let displayImage = try await SCScreenshotManager.captureImage(
-        contentFilter: filter,
+        contentFilter: portion.filter,
         configuration: configuration
       )
       try Task.checkCancellation()
@@ -466,12 +454,12 @@ final class Shotter {
     }
     NSApp.activate(ignoringOtherApps: true)
     window.show()
+    InteractionFeedback.events.send(.screenshotTaken)
   }
 }
 
 @MainActor
 private final class ShotterImageWindowHandle {
-
   private var window: ShotterImageWindow?
 
   init(window: ShotterImageWindow) {

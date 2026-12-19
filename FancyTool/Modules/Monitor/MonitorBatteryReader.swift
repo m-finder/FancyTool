@@ -3,7 +3,12 @@ import IOKit
 import SystemInfoKit
 
 enum MonitorBatteryReader {
-  static func snapshot() -> BatteryInfo? {
+  struct Snapshot: Sendable {
+    let info: BatteryInfo
+    let isPluggedIn: Bool
+  }
+
+  static func snapshot() -> Snapshot? {
     let properties = readProperties("AppleSmartBattery")
     guard let installed = properties["BatteryInstalled"] as? NSNumber else { return nil }
     let adapter = properties["AdapterDetails"] as? [String: Any]
@@ -17,13 +22,9 @@ enum MonitorBatteryReader {
     // Only query the pack when this system moved temperature out of the battery.
     let pack = temperature(properties: properties, packProperties: [:]) == nil
       ? readProperties("AppleSmartBatteryPack") : [:]
-    return corrected(info, properties: properties, packProperties: pack)
-  }
-
-  static func corrected(_ info: BatteryInfo?) -> BatteryInfo? {
-    guard let info, info.isInstalled else { return info }
-    return corrected(info, properties: readProperties("AppleSmartBattery"),
-                     packProperties: readProperties("AppleSmartBatteryPack"))
+    let connected = (properties["ExternalConnected"] as? NSNumber)?.boolValue ?? (adapter != nil)
+    return Snapshot(info: corrected(info, properties: properties, packProperties: pack),
+                    isPluggedIn: connected || info.isCharging)
   }
 
   private static func readProperties(_ name: String) -> [String: Any] {
@@ -37,8 +38,8 @@ enum MonitorBatteryReader {
     return values
   }
 
-  static func corrected(_ info: BatteryInfo, properties: [String: Any],
-                        packProperties: [String: Any] = [:]) -> BatteryInfo {
+  private static func corrected(_ info: BatteryInfo, properties: [String: Any],
+                                packProperties: [String: Any]) -> BatteryInfo {
     let data = properties["BatteryData"] as? [String: Any] ?? [:]
     // Newer systems expose the displayed charge separately and move capacity
     // diagnostics into BatteryData. Missing raw keys must not turn both into 0%.
@@ -60,7 +61,7 @@ enum MonitorBatteryReader {
     )
   }
 
-  static func temperature(properties: [String: Any], packProperties: [String: Any]) -> Double? {
+  private static func temperature(properties: [String: Any], packProperties: [String: Any]) -> Double? {
     let data = properties["BatteryData"] as? [String: Any] ?? [:]
     let packData = packProperties["BatteryData"] as? [String: Any] ?? [:]
     // Recent systems move the centidegree-Celsius reading to the battery pack.

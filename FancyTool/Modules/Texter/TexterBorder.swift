@@ -2,7 +2,7 @@ import AppKit
 import CoreImage
 import SwiftUI
 
-enum TexterBorderStyle {
+enum TexterBorder {
   static let horizontalPadding: CGFloat = 7
   static let cornerRadius: CGFloat = 5
   static let lineWidth: CGFloat = 1
@@ -11,7 +11,7 @@ enum TexterBorderStyle {
 
   /// AppKit's unflipped coordinates: start on the top edge, then go right,
   /// down, left, and up. The dash phase determines the direction of travel.
-  static func outline(in bounds: CGRect, lineWidth: CGFloat = TexterBorderStyle.lineWidth) -> (path: CGPath, length: CGFloat) {
+  static func outline(in bounds: CGRect, lineWidth: CGFloat = TexterBorder.lineWidth) -> (path: CGPath, length: CGFloat) {
     let rect = bounds.insetBy(dx: lineWidth / 2, dy: lineWidth / 2)
     let radius = max(0, min(cornerRadius, min(rect.width, rect.height) / 2))
     let path = CGMutablePath()
@@ -117,7 +117,7 @@ struct TexterBorderView: NSViewRepresentable {
       root.addSublayer(flow)
       border.fillColor = nil
       border.strokeColor = NSColor.white.cgColor
-      border.lineWidth = TexterBorderStyle.lineWidth
+      border.lineWidth = TexterBorder.lineWidth
       base.mask = border
       glow.mask = glowTrail
       flow.mask = trail
@@ -134,7 +134,7 @@ struct TexterBorderView: NSViewRepresentable {
         let segment = CAShapeLayer()
         segment.fillColor = nil
         segment.strokeColor = NSColor.white.cgColor
-        segment.lineWidth = TexterBorderStyle.lineWidth
+        segment.lineWidth = TexterBorder.lineWidth
         segment.lineCap = .round
         segment.opacity = Float(profile * profile)
         trail.addSublayer(segment)
@@ -149,7 +149,7 @@ struct TexterBorderView: NSViewRepresentable {
                                         clockwise: clockwise, scale: scale)
       guard self.configuration != configuration else { return }
       self.configuration = configuration
-      let lineWidth = rainbow ? TexterBorderStyle.lineWidth : TexterBorderStyle.normalLineWidth
+      let lineWidth = rainbow ? TexterBorder.lineWidth : TexterBorder.normalLineWidth
       if border.lineWidth != lineWidth { previousBounds = .zero }
       CATransaction.begin()
       CATransaction.setDisableActions(true)
@@ -184,7 +184,7 @@ struct TexterBorderView: NSViewRepresentable {
     func layout(in bounds: CGRect) {
       guard bounds != previousBounds, bounds.width > 1, bounds.height > 1 else { return }
       previousBounds = bounds
-      let geometry = TexterBorderStyle.outline(in: bounds, lineWidth: border.lineWidth)
+      let geometry = TexterBorder.outline(in: bounds, lineWidth: border.lineWidth)
       length = geometry.length
       CATransaction.begin()
       CATransaction.setDisableActions(true)
@@ -234,7 +234,7 @@ struct TexterBorderView: NSViewRepresentable {
         let animation = CABasicAnimation(keyPath: "lineDashPhase")
         animation.fromValue = segment.lineDashPhase
         animation.toValue = segment.lineDashPhase + (clockwise ? -length : length)
-        animation.duration = TexterBorderStyle.cycleDuration
+        animation.duration = TexterBorder.cycleDuration
         animation.repeatCount = .infinity
         animation.timingFunction = CAMediaTimingFunction(name: .linear)
         animation.beginTime = segment.convertTime(start, from: nil)

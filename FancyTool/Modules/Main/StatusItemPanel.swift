@@ -22,19 +22,6 @@ enum StatusItemPanelDismissal {
 @MainActor
 final class StatusItemPanel: NSObject {
   private static weak var activePanel: StatusItemPanel?
-  private static let cornerRadius: CGFloat = 12
-  private static let cornerMask: NSImage = {
-    let radius = cornerRadius
-    let size = NSSize(width: radius * 2 + 1, height: radius * 2 + 1)
-    let image = NSImage(size: size, flipped: false) { rect in
-      NSColor.black.setFill()
-      NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
-      return true
-    }
-    image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
-    image.resizingMode = .stretch
-    return image
-  }()
 
   private let panel: MenuBarPanel
   private var contentSize: NSSize
@@ -52,7 +39,12 @@ final class StatusItemPanel: NSObject {
 
   var isShown: Bool { panel.isVisible }
 
-  init(size: NSSize, content: some View, contentPadding: CGFloat = 16, resizesContent: Bool = false) {
+  convenience init(size: NSSize, content: some View, contentPadding: CGFloat = 16, resizesContent: Bool = false) {
+    self.init(size: size, resizesContent: resizesContent)
+    setContent(content, size: size, padding: contentPadding)
+  }
+
+  init(size: NSSize, resizesContent: Bool = false) {
     contentSize = size
     self.resizesContent = resizesContent
     panel = MenuBarPanel(
@@ -73,59 +65,27 @@ final class StatusItemPanel: NSObject {
     panel.isMovable = false
     panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
     panel.onDismiss = { [weak self] in self?.close() }
+  }
 
-    // A transparent root keeps the material separate from the window background.
-    let container = NSView(frame: NSRect(origin: .zero, size: size))
-    container.wantsLayer = true
-    container.layer?.backgroundColor = NSColor.clear.cgColor
-
+  private func setContent(_ content: some View, size: NSSize, padding contentPadding: CGFloat) {
+    contentSize = size
     let sizedContent = resizesContent
       ? AnyView(content.padding(contentPadding).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading))
       : AnyView(content.padding(contentPadding).frame(width: size.width, height: size.height, alignment: .topLeading))
-    let surface: NSView
-    if #available(macOS 26.0, *) {
-      panel.hasShadow = false
-      let clippedGlass = NSView(frame: container.bounds)
-      clippedGlass.wantsLayer = true
-      clippedGlass.layer?.cornerRadius = Self.cornerRadius
-      clippedGlass.layer?.masksToBounds = true
-      clippedGlass.autoresizingMask = [.width, .height]
-      // Keep the native glass edge outside the visible rounded surface.
-      // Matching content padding preserves the panel's original layout.
-      let edgeInset: CGFloat = 4
-      let glass = PopupGlassSurface.make(
-        content: sizedContent.padding(edgeInset),
-        frame: clippedGlass.bounds.insetBy(dx: -edgeInset, dy: -edgeInset),
-        cornerRadius: Self.cornerRadius + edgeInset
-      )
-      if resizesContent { glass.autoresizingMask = [.width, .height] }
-      clippedGlass.addSubview(glass)
-      surface = clippedGlass
-    } else {
-      container.layer?.cornerRadius = Self.cornerRadius
-      container.layer?.masksToBounds = true
-      let background = NSVisualEffectView(frame: container.bounds)
-      background.material = .popover
-      background.blendingMode = .behindWindow
-      background.state = .active
-      background.autoresizingMask = [.width, .height]
-      // Behind-window materials need their own mask, in addition to view clipping.
-      background.maskImage = Self.cornerMask
-      container.addSubview(background)
-
-      let host = NSHostingView(rootView: sizedContent)
-      // AppKit owns the panel size. SwiftUI may update its content, never its window.
-      host.sizingOptions = []
-      host.frame = container.bounds
-      host.autoresizingMask = [.width, .height]
-      surface = host
-    }
-    container.addSubview(surface)
-    panel.contentView = container
+    let surface = PopupMenuSurface.make(content: sizedContent, size: size, cornerRadius: 12)
+    panel.contentView = surface
     panel.setContentSize(size)
-    surface.frame = container.bounds
     surface.layoutSubtreeIfNeeded()
   }
+
+  func show(relativeTo button: NSStatusBarButton, size: NSSize, content: some View, padding: CGFloat = 16) {
+    guard !isShown, button.window?.screen != nil else { return }
+    setContent(content, size: size, padding: padding)
+    discardContentOnClose = true
+    show(relativeTo: button)
+  }
+
+  private var discardContentOnClose = false
 
   func toggle(relativeTo button: NSStatusBarButton) {
     if isShown { close() } else { show(relativeTo: button) }
@@ -152,7 +112,11 @@ final class StatusItemPanel: NSObject {
   }
 
   func show(relativeTo button: NSStatusBarButton) {
-    guard !isShown, let window = button.window, let screen = window.screen else { return }
+    guard !isShown else { return }
+    guard let window = button.window, let screen = window.screen else {
+      if discardContentOnClose { panel.contentView = nil }
+      return
+    }
     Self.activePanel?.close()
     Self.activePanel = self
     anchor = button
@@ -171,16 +135,18 @@ final class StatusItemPanel: NSObject {
   }
 
   func close() {
-    let wasShown = isShown
+    let wasShown = presentationAnchor != nil
     resizeWork?.cancel()
     resizeWork = nil
     removeDismissalHandlers()
+    panel.cancelDismissal()
     panel.orderOut(nil)
     anchor?.highlight(false)
     anchor = nil
     presentationAnchor = nil
     presentationVisibleFrame = nil
     if Self.activePanel === self { Self.activePanel = nil }
+    if discardContentOnClose { panel.contentView = nil }
     if wasShown { onClose?() }
   }
 
@@ -239,7 +205,7 @@ final class StatusItemPanel: NSObject {
 @MainActor
 private final class MenuBarPanel: NSPanel {
   var onDismiss: (() -> Void)?
-  private var dismissalScheduled = false
+  private var dismissal: DispatchWorkItem?
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
   override func cancelOperation(_ sender: Any?) { dismissOnNextRunLoop() }
@@ -252,13 +218,19 @@ private final class MenuBarPanel: NSPanel {
     super.sendEvent(event)
   }
 
+  func cancelDismissal() {
+    dismissal?.cancel()
+    dismissal = nil
+  }
+
   private func dismissOnNextRunLoop() {
-    guard !dismissalScheduled else { return }
-    dismissalScheduled = true
-    DispatchQueue.main.async { [weak self] in
+    guard dismissal == nil else { return }
+    let work = DispatchWorkItem { [weak self] in
       guard let self else { return }
-      self.dismissalScheduled = false
+      self.dismissal = nil
       self.onDismiss?()
     }
+    dismissal = work
+    DispatchQueue.main.async(execute: work)
   }
 }

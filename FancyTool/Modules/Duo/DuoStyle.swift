@@ -1,21 +1,46 @@
 import SwiftUI
 
-/// Small, recognisable Bluetooth mark for the control tile.
-struct DuoBluetoothMark: Shape {
+struct DuoWirelessIcon: View {
+  enum Kind { case wifi, bluetooth }
+  let kind: Kind
+  let powered: Bool?
+
+  var body: some View {
+    Group {
+      switch kind {
+      case .wifi:
+        Image(systemName: powered == false ? "wifi.slash" : "wifi")
+          .font(.system(size: 10.5, weight: .semibold))
+      case .bluetooth:
+        DuoBluetoothMark()
+          .stroke(style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round))
+          .frame(width: 6, height: 11.5)
+      }
+    }
+    .foregroundStyle(powered == true ? Color.white : .secondary)
+    .frame(width: 20, height: 20)
+    .background {
+      Circle().fill(powered == true ? Color.accentColor.gradient : Color.primary.opacity(0.08).gradient)
+    }
+    .frame(width: 19, height: 22)
+    .accessibilityHidden(true)
+  }
+}
+
+private struct DuoBluetoothMark: Shape {
   func path(in rect: CGRect) -> Path {
     var path = Path()
-    path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-    path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.25))
-    path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.75))
-    path.move(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.25))
-    path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.75))
+    path.move(to: CGPoint(x: rect.minX, y: rect.midY - rect.width / 2))
+    path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY + rect.width / 2))
     path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
     path.addLine(to: CGPoint(x: rect.midX, y: rect.minY))
+    path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY - rect.width / 2))
+    path.addLine(to: CGPoint(x: rect.minX, y: rect.midY + rect.width / 2))
     return path
   }
 }
 
-struct DuoSurface: ViewModifier {
+struct DuoStyle: ViewModifier {
   @Environment(\.colorScheme) private var scheme
 
   func body(content: Content) -> some View {
@@ -39,10 +64,10 @@ struct DuoLevelSlider: NSViewRepresentable {
   let tint: Color
   let enabled: Bool
   let label: String
+  var alignsKnobToTrack = false
 
   func makeNSView(context: Context) -> NSSlider {
-    let slider = NSSlider(value: value, minValue: 0, maxValue: 1,
-                          target: context.coordinator, action: #selector(Coordinator.changed(_:)))
+    let slider = NSSlider()
     slider.cell = DuoSliderCell()
     slider.target = context.coordinator
     slider.action = #selector(Coordinator.changed(_:))
@@ -58,7 +83,10 @@ struct DuoLevelSlider: NSViewRepresentable {
     slider.doubleValue = value.isFinite ? min(1, max(0, value)) : 0
     slider.isEnabled = enabled
     slider.setAccessibilityLabel(label)
-    (slider.cell as? DuoSliderCell)?.tint = NSColor(tint)
+    if let cell = slider.cell as? DuoSliderCell {
+      cell.tint = NSColor(tint)
+      cell.alignsKnobToTrack = alignsKnobToTrack
+    }
     slider.needsDisplay = true
   }
 
@@ -73,7 +101,19 @@ struct DuoLevelSlider: NSViewRepresentable {
 }
 
 private final class DuoSliderCell: NSSliderCell {
+  private let knobDiameter: CGFloat = 10
   var tint = NSColor.controlAccentColor
+  var alignsKnobToTrack = false
+
+  override func knobRect(flipped: Bool) -> NSRect {
+    var rect = super.knobRect(flipped: flipped)
+    guard alignsKnobToTrack else { return rect }
+    let bar = barRect(flipped: flipped)
+    rect.size.width = knobDiameter
+    rect.origin.x = bar.minX + max(0, bar.width - knobDiameter) * doubleValue
+    return rect
+  }
+
   override func drawBar(inside rect: NSRect, flipped: Bool) {
     let track = NSRect(x: rect.minX, y: rect.midY - 3, width: rect.width, height: 6)
     NSColor.labelColor.withAlphaComponent(isEnabled ? 0.09 : 0.04).setFill()
@@ -88,7 +128,7 @@ private final class DuoSliderCell: NSSliderCell {
   }
   override func drawKnob(_ rect: NSRect) {
     guard isEnabled else { return }
-    let knob = NSRect(x: rect.midX - 5, y: rect.midY - 5, width: 10, height: 10)
+    let knob = rect.insetBy(dx: (rect.width - knobDiameter) / 2, dy: (rect.height - knobDiameter) / 2)
     NSGraphicsContext.saveGraphicsState()
     let shadow = NSShadow()
     shadow.shadowColor = NSColor.black.withAlphaComponent(0.18)
@@ -104,4 +144,3 @@ private final class DuoSliderCell: NSSliderCell {
     border.stroke()
   }
 }
-

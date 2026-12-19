@@ -161,8 +161,6 @@ final class DuoMetrics: NSObject, ObservableObject, CWEventDelegate {
   @Published private(set) var battery: DuoBattery?
   @Published private(set) var wifiPowered: Bool?
   @Published private(set) var wifiConnected = false
-  @Published private(set) var online = false
-  @Published private(set) var ethernet = false
   @Published private(set) var audio = DuoAudioState()
   @Published private(set) var outputDevices: [DuoAudioOutput] = []
   @Published private(set) var error: String?
@@ -170,12 +168,16 @@ final class DuoMetrics: NSObject, ObservableObject, CWEventDelegate {
   @Published private(set) var wifiBusy = false
 
   private var started = false
+  private var companionVolumeFeedback = false
+  private var monitorsAudio: Bool { started || companionVolumeFeedback }
   private var wifiMonitor: NWPathMonitor?
-  private let wifiClient = CWWiFiClient()
+  private lazy var wifiClient = CWWiFiClient()
+  private var companionWiFi: CompanionWiFiSwitch?
   private var powerSource: CFRunLoopSource?
   private var powerStateObserver: NSObjectProtocol?
   private var observers: [NSObjectProtocol] = []
   private var sleeping = false
+  private var screensSleeping = false
   private var audioRefreshPending = false
   private var outputsRefreshPending = false
   private var observedAudioDevice: AudioObjectID = kAudioObjectUnknown
@@ -189,7 +191,6 @@ final class DuoMetrics: NSObject, ObservableObject, CWEventDelegate {
   func start() {
     guard !started else { return }
     started = true
-    sleeping = false
     let wifi = NWPathMonitor(requiredInterfaceType: .wifi)
     wifi.pathUpdateHandler = { [weak self, weak wifi] path in
       let connected = path.status == .satisfied
@@ -204,7 +205,7 @@ final class DuoMetrics: NSObject, ObservableObject, CWEventDelegate {
     wifiMonitor = wifi
     wifi.start(queue: .main)
     wifiClient.delegate = self
-    try? wifiClient.startMonitoringEvent(with: .powerDidChange)
+    if companionWiFi == nil { try? wifiClient.startMonitoringEvent(with: .powerDidChange) }
     powerSource = IOPSNotificationCreateRunLoopSource({ context in
       guard let context else { return }
       MainActor.assumeIsolated {
@@ -216,40 +217,67 @@ final class DuoMetrics: NSObject, ObservableObject, CWEventDelegate {
                                                                 object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated { self?.refreshBattery() }
     }
+    updateAudioMonitoring()
+    refresh(includeOutputs: true)
+  }
+
+  func stop() {
+    guard started else { return }
+    started = false
+    wifiMonitor?.cancel(); wifiMonitor = nil
+    if companionWiFi == nil {
+      try? wifiClient.stopMonitoringEvent(with: .powerDidChange)
+      wifiClient.delegate = nil
+    }
+    if let powerSource { CFRunLoopSourceInvalidate(powerSource) }
+    powerSource = nil
+    if let powerStateObserver { NotificationCenter.default.removeObserver(powerStateObserver) }
+    powerStateObserver = nil
+    updateAudioMonitoring()
+  }
+
+  func setCompanionVolumeFeedback(_ enabled: Bool) {
+    guard companionVolumeFeedback != enabled else { return }
+    companionVolumeFeedback = enabled
+    updateAudioMonitoring()
+    if enabled { refreshAudio() }
+  }
+
+  private func updateAudioMonitoring() {
     let workspace = NSWorkspace.shared.notificationCenter
+    guard monitorsAudio else {
+      removeAudioListeners()
+      observedAudioDevice = kAudioObjectUnknown
+      outputsRefreshPending = false
+      for observer in observers { workspace.removeObserver(observer) }
+      observers.removeAll()
+      sleeping = false
+      screensSleeping = false
+      return
+    }
+    guard observers.isEmpty else { return }
     observers.append(workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated { self?.sleeping = true }
     })
     observers.append(workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated { self?.sleeping = false; self?.refresh() }
     })
+    observers.append(workspace.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.screensSleeping = true }
+    })
+    observers.append(workspace.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.screensSleeping = false; self?.refreshAudio() }
+    })
     for selector in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices] {
       observeAudio(AudioObjectID(kAudioObjectSystemObject), DuoAudio.address(selector, scope: kAudioObjectPropertyScopeGlobal))
     }
-    refreshOutputs()
-    refresh()
   }
 
-  func stop() {
-    started = false
-    wifiMonitor?.cancel(); wifiMonitor = nil
-    try? wifiClient.stopMonitoringEvent(with: .powerDidChange)
-    wifiClient.delegate = nil
-    if let powerSource { CFRunLoopSourceInvalidate(powerSource) }
-    powerSource = nil
-    if let powerStateObserver { NotificationCenter.default.removeObserver(powerStateObserver) }
-    powerStateObserver = nil
-    removeAudioListeners()
-    observedAudioDevice = kAudioObjectUnknown
-    for observer in observers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
-    observers.removeAll()
-  }
-
-  func refresh() {
+  func refresh(includeOutputs: Bool = false) {
     guard !sleeping else { return }
     refreshBattery()
     refreshWiFi()
-    refreshAudio()
+    refreshAudio(includeOutputs: includeOutputs)
   }
 
   private func refreshBattery() {
@@ -259,13 +287,57 @@ final class DuoMetrics: NSObject, ObservableObject, CWEventDelegate {
   }
 
   private func refreshWiFi() {
-    guard started, !sleeping else { return }
+    guard started || companionWiFi != nil, !sleeping else { return }
     let next = wifiClient.interface()?.powerOn()
     if wifiPowered != next { wifiPowered = next }
   }
 
   nonisolated func powerStateDidChangeForWiFiInterface(withName interfaceName: String) {
     Task { @MainActor [weak self] in self?.refreshWiFi() }
+  }
+
+  func setCompanionWiFiFeedback(_ enabled: Bool) {
+    guard enabled != (companionWiFi != nil) else { return }
+    if enabled {
+      wifiClient.delegate = self
+      companionWiFi = CompanionWiFiSwitch()
+      if !started { try? wifiClient.startMonitoringEvent(with: .powerDidChange) }
+      try? wifiClient.startMonitoringEvent(with: .ssidDidChange)
+      try? wifiClient.startMonitoringEvent(with: .linkDidChange)
+      refreshWiFi()
+      refreshCompanionWiFi()
+    } else {
+      companionWiFi = nil
+      try? wifiClient.stopMonitoringEvent(with: .ssidDidChange)
+      try? wifiClient.stopMonitoringEvent(with: .linkDidChange)
+      if !started {
+        try? wifiClient.stopMonitoringEvent(with: .powerDidChange)
+        wifiClient.delegate = nil
+      }
+    }
+  }
+
+  nonisolated func ssidDidChangeForWiFiInterface(withName interfaceName: String) {
+    Task { @MainActor [weak self] in
+      self?.refreshCompanionWiFi(changedInterface: interfaceName, ssidChanged: true)
+    }
+  }
+
+  nonisolated func linkDidChangeForWiFiInterface(withName interfaceName: String) {
+    Task { @MainActor [weak self] in
+      self?.refreshCompanionWiFi(changedInterface: interfaceName)
+    }
+  }
+
+  func refreshCompanionWiFi(changedInterface: String? = nil, ssidChanged: Bool = false) {
+    guard companionWiFi != nil, let interface = wifiClient.interface(),
+      changedInterface == nil || changedInterface == interface.interfaceName
+    else { return }
+    let connected = interface.powerOn() && interface.interfaceMode() == .station
+    guard companionWiFi?.joined(
+      ssid: connected ? interface.ssidData() : nil, connected: connected, notified: ssidChanged) == true
+    else { return }
+    InteractionFeedback.events.send(.wifiChanged)
   }
 
   private func observeAudio(_ object: AudioObjectID, _ address: AudioObjectPropertyAddress) {
@@ -289,26 +361,37 @@ final class DuoMetrics: NSObject, ObservableObject, CWEventDelegate {
   }
 
   private func scheduleAudioRefresh(outputsChanged: Bool) {
-    guard started, !sleeping else { return }
+    guard monitorsAudio, !sleeping else { return }
     outputsRefreshPending = outputsRefreshPending || outputsChanged
     guard !audioRefreshPending else { return }
     audioRefreshPending = true
     DispatchQueue.main.async { [weak self] in
       guard let self else { return }
       self.audioRefreshPending = false
-      guard self.started, !self.sleeping else { return }
-      self.refreshAudio()
-      if self.outputsRefreshPending { self.refreshOutputs(); self.outputsRefreshPending = false }
+      guard self.monitorsAudio, !self.sleeping else { return }
+      self.refreshAudio(notify: true)
     }
   }
 
-  private func refreshAudio() {
+  private func refreshAudio(notify: Bool = false, includeOutputs: Bool = false) {
+    guard monitorsAudio, !sleeping else { return }
+    let previous = audio
     let next = DuoAudio.snapshot()
-    if audio != next { audio = next }
-    guard started, observedAudioDevice != next.device else { return }
+    if previous != next { audio = next }
+    if notify, companionVolumeFeedback, !screensSleeping,
+       next.device != kAudioObjectUnknown, next.device == previous.device,
+       (next.volume != nil && previous.volume != nil && next.volume != previous.volume)
+         || (next.canMute && previous.canMute && next.muted != previous.muted) {
+      InteractionFeedback.events.send(.volumeChanged)
+    }
+    let deviceChanged = observedAudioDevice != next.device
+    if deviceChanged || outputsRefreshPending || includeOutputs {
+      outputsRefreshPending = false
+      refreshOutputs()
+    }
+    guard deviceChanged else { return }
     removeAudioListeners(deviceOnly: true)
     observedAudioDevice = next.device
-    refreshOutputs()
     guard next.device != kAudioObjectUnknown else { return }
     for selector in [kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyMute] {
       for channel in [AudioObjectPropertyElement(0), 1, 2] {
@@ -318,6 +401,7 @@ final class DuoMetrics: NSObject, ObservableObject, CWEventDelegate {
   }
 
   func refreshOutputs() {
+    guard started else { return }
     let next = DuoAudio.outputs()
     if outputDevices != next { outputDevices = next }
   }
@@ -349,14 +433,14 @@ final class DuoMetrics: NSObject, ObservableObject, CWEventDelegate {
     } else {
       error = String(localized: "Unable to change this audio device's volume.")
     }
-    refreshAudio()
+    refreshAudio(notify: true)
   }
 
   func toggleMute() {
     let current = DuoAudio.snapshot()
     guard current.canMute else { return }
     error = DuoAudio.setMuted(!current.muted, device: current.device) ? nil : String(localized: "Unable to mute this audio device.")
-    refreshAudio()
+    refreshAudio(notify: true)
   }
 
   private func readBattery() -> DuoBattery? {

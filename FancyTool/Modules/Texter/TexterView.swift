@@ -8,13 +8,12 @@
 import SwiftUI
 
 struct TexterView: View {
-  
   @ObservedObject var state = AppState.shared
   var previewColors: [Color]? = nil
   var fitsAvailableWidth = false
   var rendersEffects = true
   var maskOnly = false
-  
+
   var body: some View {
     Text(previewColors != nil && state.text.isEmpty ? String(localized: "Keep happy.") : state.text)
       .shimmering(
@@ -27,14 +26,14 @@ struct TexterView: View {
       .minimumScaleFactor(fitsAvailableWidth ? 0.4 : 1)
       .fixedSize(horizontal: !fitsAvailableWidth, vertical: false)
       .frame(minWidth: state.text.isEmpty ? 8 : 0)
-      .padding(.horizontal, (state.normalBorder || state.rainbowBorder || state.gradientBackground) ? TexterBorderStyle.horizontalPadding : 0)
+      .padding(.horizontal, (state.normalBorder || state.rainbowBorder || state.gradientBackground) ? TexterBorder.horizontalPadding : 0)
       .frame(height: 20)
       .texterBorder(colors: selectedColors,
                     borderColors: ShimmerColors.rainbowPalette.map { Color(nsColor: $0) },
                     plain: rendersEffects && state.normalBorder, rainbow: rendersEffects && state.rainbowBorder,
                     gradientBackground: !maskOnly && state.gradientBackground, clockwise: state.borderClockwise)
   }
-  
+
   // 文字颜色渐变
   private var textGradient: LinearGradient {
     LinearGradient(
@@ -47,7 +46,6 @@ struct TexterView: View {
   private var selectedColors: [Color] {
     previewColors ?? TexterPalette.colors(index: state.colorIndex, customData: state.customColorsData)
   }
-
 }
 
 private struct TexterBorderModifier: ViewModifier {
@@ -61,7 +59,7 @@ private struct TexterBorderModifier: ViewModifier {
   func body(content: Content) -> some View {
     content.background {
       if gradientBackground {
-        RoundedRectangle(cornerRadius: TexterBorderStyle.cornerRadius)
+        RoundedRectangle(cornerRadius: TexterBorder.cornerRadius)
           .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.12))
           .allowsHitTesting(false).accessibilityHidden(true)
       }
